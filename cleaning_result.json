@@ -1,0 +1,138 @@
+{
+  "before": {
+    "rows": 9994,
+    "cols": 21,
+    "missing_total": 0,
+    "duplicates": 0,
+    "col_header_whitespace": 0,
+    "neg_sales": 0,
+    "neg_quantity": 0,
+    "bad_discount": 0,
+    "missing_per_col": {
+      "Row ID": 0,
+      "Order ID": 0,
+      "Order Date": 0,
+      "Ship Date": 0,
+      "Ship Mode": 0,
+      "Customer ID": 0,
+      "Customer Name": 0,
+      "Segment": 0,
+      "Country": 0,
+      "City": 0,
+      "State": 0,
+      "Postal Code": 0,
+      "Region": 0,
+      "Product ID": 0,
+      "Category": 0,
+      "Sub-Category": 0,
+      "Product Name": 0,
+      "Sales": 0,
+      "Quantity": 0,
+      "Discount": 0,
+      "Profit": 0
+    },
+    "bad_dates": 0,
+    "unparseable_od": 0,
+    "unparseable_sd": 0,
+    "cell_whitespace": {
+      "Product Name": 16
+    },
+    "bad_postal": 449
+  },
+  "after": {
+    "rows": 9994,
+    "cols": 21,
+    "missing_total": 0,
+    "duplicates": 0,
+    "neg_sales": 0,
+    "neg_quantity": 0,
+    "bad_discount": 0,
+    "bad_dates": 0
+  },
+  "steps": [
+    {
+      "id": 1,
+      "name": "Column-header whitespace",
+      "check": "Found 0 column name(s) with leading/trailing spaces",
+      "action": "Stripped all column headers with df.columns.str.strip()",
+      "before": "0 header(s) had whitespace",
+      "after": "0 \u2014 all headers clean",
+      "status": "clean"
+    },
+    {
+      "id": 2,
+      "name": "Missing values",
+      "check": "Checked every column for NaN / blank",
+      "action": "No action required",
+      "before": "0 missing value(s) across all columns",
+      "after": "0 missing values",
+      "status": "clean"
+    },
+    {
+      "id": 3,
+      "name": "Duplicate rows",
+      "check": "Checked for exact full-row duplicates",
+      "action": "No action required",
+      "before": "0 duplicate row(s)",
+      "after": "0 duplicates",
+      "status": "clean"
+    },
+    {
+      "id": 4,
+      "name": "Date format & ship-before-order",
+      "check": "Parsed Order Date & Ship Date; checked Ship < Order",
+      "action": "Converted both columns to datetime with pd.to_datetime()",
+      "before": "Stored as raw strings (object dtype)",
+      "after": "Both are datetime64. 0 invalid ship-before-order rows found.",
+      "status": "fixed"
+    },
+    {
+      "id": 5,
+      "name": "Negative Sales values",
+      "check": "Checked Sales column for values < 0",
+      "action": "No action required",
+      "before": "0 row(s) with negative Sales",
+      "after": "0 negative Sales",
+      "status": "clean"
+    },
+    {
+      "id": 6,
+      "name": "Negative Quantity values",
+      "check": "Checked Quantity column for values < 0",
+      "action": "No action required",
+      "before": "0 row(s) with negative Quantity",
+      "after": "0 negative Quantity",
+      "status": "clean"
+    },
+    {
+      "id": 7,
+      "name": "Discount out of range (> 1.0)",
+      "check": "Checked Discount column \u2014 valid range is 0.0\u20131.0",
+      "action": "No action required",
+      "before": "0 row(s) with Discount > 1.0",
+      "after": "0 invalid discounts; max discount is 0.8 (80%)",
+      "status": "clean"
+    },
+    {
+      "id": 8,
+      "name": "Postal Code format",
+      "check": "Verified all postal codes are 5-digit integers",
+      "action": "No action required",
+      "before": "449 row(s) with non-5-digit postal codes",
+      "after": "All 9,994 rows have valid 5-digit postal codes",
+      "status": "clean"
+    },
+    {
+      "id": 9,
+      "name": "Cell-level whitespace in text columns",
+      "check": "Scanned all string columns for leading/trailing spaces",
+      "action": "No action required \u2014 no cell-level whitespace found",
+      "before": "16 cell(s) with whitespace",
+      "after": "0 cells with whitespace",
+      "status": "clean"
+    }
+  ],
+  "fixed_count": 1,
+  "clean_count": 8,
+  "total_checks": 9
+}

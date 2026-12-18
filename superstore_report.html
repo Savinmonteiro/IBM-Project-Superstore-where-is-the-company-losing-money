@@ -1,0 +1,2064 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Superstore Sales Analysis</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<style>
+/* ── CSS CUSTOM PROPERTIES ───────────────────────────────────────────────── */
+:root {
+  --bg:          #0f172a;
+  --surface:     #1e293b;
+  --surface2:    #162032;
+  --border:      #334155;
+  --text:        #f1f5f9;
+  --muted:       #94a3b8;
+  --accent:      #38bdf8;
+  --green:       #22c55e;
+  --red:         #ef4444;
+  --amber:       #f59e0b;
+  --purple:      #a78bfa;
+  --hover-row:   #263348;
+  --th-bg:       #162032;
+  --kpi-glow:    0 0 0 1px #334155;
+  --kpi-glow-hover: 0 0 0 2px #38bdf8, 0 4px 20px rgba(56,189,248,.15);
+  --insight-border: #38bdf8;
+  --toggle-bg:   #334155;
+  --toggle-text: #f1f5f9;
+  --chart-bg:    transparent;
+  --chart-grid:  #334155;
+  --chart-text:  #e2e8f0;
+  --chart-axis:  #64748b;
+  --stripe-odd:  #1e293b;
+  --stripe-even: #192436;
+  --nav-active:  #38bdf8;
+  --nav-active-bg: rgba(56,189,248,.12);
+  --panel-left:  #131f30;
+  --panel-right: #131f30;
+  --topbar:      #0d1b2a;
+}
+html[data-theme="light"] {
+  --bg:          #f1f5f9;
+  --surface:     #ffffff;
+  --surface2:    #f7f8fa;
+  --border:      #e2e8f0;
+  --text:        #1e293b;
+  --muted:       #64748b;
+  --accent:      #0284c7;
+  --green:       #16a34a;
+  --red:         #dc2626;
+  --amber:       #d97706;
+  --purple:      #7c3aed;
+  --hover-row:   #e0f2fe;
+  --th-bg:       #f1f5f9;
+  --kpi-glow:    0 0 0 1px #e2e8f0;
+  --kpi-glow-hover: 0 0 0 2px #0284c7, 0 4px 16px rgba(2,132,199,.12);
+  --insight-border: #0284c7;
+  --toggle-bg:   #1e293b;
+  --toggle-text: #f1f5f9;
+  --chart-bg:    transparent;
+  --chart-grid:  #e2e8f0;
+  --chart-text:  #374151;
+  --chart-axis:  #9ca3af;
+  --stripe-odd:  #ffffff;
+  --stripe-even: #f8fafc;
+  --nav-active:  #0284c7;
+  --nav-active-bg: rgba(2,132,199,.1);
+  --panel-left:  #e8edf3;
+  --panel-right: #e8edf3;
+  --topbar:      #1e293b;
+}
+
+/* ── RESET ───────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  background: var(--bg);
+  color: var(--text);
+  transition: background .25s, color .25s;
+}
+
+/* ── APP SHELL ───────────────────────────────────────────────────────────── */
+.app { display: flex; flex-direction: column; height: 100vh; }
+
+/* ── TOP BAR ─────────────────────────────────────────────────────────────── */
+.topbar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 52px;
+  padding: 0 20px;
+  background: var(--topbar);
+  border-bottom: 1px solid var(--border);
+  z-index: 10;
+}
+.topbar-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.topbar-title h1 { font-size: 16px; font-weight: 700; color: var(--text); white-space: nowrap; }
+.topbar-title .badge {
+  font-size: 10px;
+  font-weight: 700;
+  background: var(--nav-active-bg);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 20px;
+  padding: 2px 8px;
+  letter-spacing: .4px;
+}
+.topbar-meta { font-size: 11px; color: var(--muted); display: flex; gap: 16px; flex-wrap: wrap; }
+.topbar-meta span { color: var(--accent); font-weight: 600; }
+.theme-toggle {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--toggle-bg);
+  color: var(--toggle-text);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 5px 14px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: box-shadow .2s;
+  white-space: nowrap;
+}
+.theme-toggle:hover { box-shadow: 0 0 0 2px var(--accent); }
+
+/* ── THREE-PANEL BODY ────────────────────────────────────────────────────── */
+.panels {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+
+/* ── LEFT NAV PANEL (20%) ────────────────────────────────────────────────── */
+.panel-left {
+  width: 20%;
+  min-width: 180px;
+  max-width: 240px;
+  background: var(--panel-left);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+.nav-section-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .8px;
+  color: var(--muted);
+  padding: 16px 16px 6px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  border-left: 3px solid transparent;
+  transition: color .15s, background .15s, border-color .15s;
+  user-select: none;
+}
+.nav-item .nav-icon { font-size: 14px; width: 18px; text-align: center; flex-shrink: 0; }
+.nav-item:hover { color: var(--text); background: var(--nav-active-bg); }
+.nav-item.active {
+  color: var(--accent);
+  background: var(--nav-active-bg);
+  border-left-color: var(--accent);
+  font-weight: 700;
+}
+.nav-divider { height: 1px; background: var(--border); margin: 8px 0; }
+
+.nav-kpis { padding: 12px 14px; }
+.nav-kpi {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  margin-bottom: 7px;
+}
+.nav-kpi-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+.nav-kpi-value { font-size: 13px; font-weight: 700; }
+.nav-kpi-value.a { color: var(--accent); }
+.nav-kpi-value.g { color: var(--green); }
+.nav-kpi-value.am { color: var(--amber); }
+
+/* ── CENTER CONTENT PANEL (60%) ──────────────────────────────────────────── */
+.panel-center {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 24px 28px 48px;
+  background: var(--bg);
+}
+
+/* ── RIGHT CONTROLS PANEL (20%) ─────────────────────────────────────────── */
+.panel-right {
+  width: 20%;
+  min-width: 180px;
+  max-width: 240px;
+  background: var(--panel-right);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+.ctrl-section-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .8px;
+  color: var(--muted);
+  padding: 16px 16px 6px;
+}
+.ctrl-card {
+  margin: 0 12px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+.ctrl-card-title { font-size: 11px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+.ctrl-stat { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+.ctrl-stat:last-child { border-bottom: none; }
+.ctrl-stat-label { color: var(--muted); }
+.ctrl-stat-value { font-weight: 700; color: var(--text); }
+.ctrl-stat-value.g { color: var(--green); }
+.ctrl-stat-value.r { color: var(--red); }
+.ctrl-stat-value.a { color: var(--accent); }
+.ctrl-stat-value.am { color: var(--amber); }
+
+.insight-mini { margin: 0 12px 10px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--insight-border); border-radius: 8px; font-size: 11.5px; color: var(--text); line-height: 1.55; }
+.insight-mini .tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--accent); margin-bottom: 4px; }
+.insight-mini .loss { color: var(--red); font-weight: 700; }
+.insight-mini .gain { color: var(--green); font-weight: 700; }
+.insight-mini .warn { color: var(--amber); font-weight: 700; }
+
+.nav-divider { height: 1px; background: var(--border); margin: 6px 12px; }
+
+/* ── SECTION (CENTER) ────────────────────────────────────────────────────── */
+.section { margin-bottom: 44px; scroll-margin-top: 12px; }
+.section-header { margin-bottom: 14px; }
+.section-title {
+  font-size: 15px; font-weight: 700; color: var(--text);
+  padding-bottom: 8px; border-bottom: 2px solid var(--border); letter-spacing: .2px;
+}
+.section-note { font-size: 12px; color: var(--muted); margin-top: 5px; }
+
+/* ── ABOUT DATA SECTION ──────────────────────────────────────────────────── */
+.about-fixed {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+}
+.about-title {
+  font-size: 18px; font-weight: 800; color: var(--text); margin-bottom: 6px;
+}
+.about-desc { font-size: 13px; color: var(--muted); line-height: 1.65; margin-bottom: 14px; }
+.about-stats {
+  display: flex; flex-wrap: wrap; gap: 10px;
+}
+.about-stat-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 20px;
+  padding: 5px 12px; font-size: 12px; font-weight: 600;
+}
+.about-stat-pill .pv { color: var(--accent); }
+.about-stat-pill .pv.g { color: var(--green); }
+.about-stat-pill .pv.am { color: var(--amber); }
+.about-stat-pill .pv.r { color: var(--red); }
+
+/* legend row */
+.col-legend {
+  display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
+}
+.legend-item {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11.5px; color: var(--muted);
+}
+.legend-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+.ld-num  { background: #38bdf8; }
+.ld-cat  { background: #a78bfa; }
+.ld-uid  { background: #f59e0b; }
+.ld-date { background: #22c55e; }
+.ld-text { background: #64748b; }
+
+/* clean badge */
+.clean-banner {
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(34,197,94,.1); border: 1px solid rgba(34,197,94,.3);
+  border-radius: 8px; padding: 10px 14px; margin-bottom: 14px;
+}
+.clean-banner .cb-icon { font-size: 18px; }
+.clean-banner .cb-text { font-size: 12.5px; color: var(--text); line-height: 1.5; }
+.clean-banner .cb-text strong { color: var(--green); }
+.warn-banner {
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(245,158,11,.08); border: 1px solid rgba(245,158,11,.3);
+  border-radius: 8px; padding: 10px 14px; margin-bottom: 14px;
+}
+.warn-banner .cb-text { font-size: 12.5px; color: var(--text); }
+.warn-banner .cb-text strong { color: var(--amber); }
+
+/* scrollable column dictionary */
+.col-scroll-wrap {
+  overflow-y: auto; max-height: 380px;
+  border: 1px solid var(--border); border-radius: 10px;
+}
+.col-dict {
+  width: 100%; border-collapse: collapse;
+  font-size: 12.5px;
+}
+.col-dict th {
+  background: var(--th-bg); padding: 9px 14px; text-align: left;
+  font-size: 11px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .5px; color: var(--muted);
+  border-bottom: 2px solid var(--border);
+  position: sticky; top: 0; z-index: 2;
+  white-space: nowrap;
+}
+.col-dict td {
+  padding: 9px 14px; border-bottom: 1px solid var(--border); vertical-align: middle;
+  color: var(--text);
+}
+.col-dict tr:last-child td { border-bottom: none; }
+.col-dict tr:hover td { background: var(--hover-row); }
+.col-badge {
+  display: inline-block; padding: 2px 9px; border-radius: 12px;
+  font-size: 10.5px; font-weight: 700; white-space: nowrap;
+}
+.cb-num  { background: rgba(56,189,248,.15);  color: #38bdf8; }
+.cb-cat  { background: rgba(167,139,250,.15); color: #a78bfa; }
+.cb-uid  { background: rgba(245,158,11,.15);  color: #f59e0b; }
+.cb-date { background: rgba(34,197,94,.15);   color: #22c55e; }
+.cb-text { background: rgba(100,116,139,.15); color: #94a3b8; }
+.col-name-cell { font-weight: 700; white-space: nowrap; }
+.col-unique { color: var(--muted); font-size: 11px; }
+
+/* ── DATA CLEANING SECTION ───────────────────────────────────────────────── */
+.clean-summary-row {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px;
+}
+.clean-stat-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  padding: 14px 16px; text-align: center;
+}
+.clean-stat-card .cs-num  { font-size: 26px; font-weight: 800; line-height: 1.1; }
+.clean-stat-card .cs-num.g  { color: var(--green); }
+.clean-stat-card .cs-num.am { color: var(--amber); }
+.clean-stat-card .cs-num.r  { color: var(--red); }
+.clean-stat-card .cs-lbl  { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin-top: 4px; }
+.clean-verdict {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 18px; border-radius: 10px; margin-bottom: 20px;
+  border: 1px solid rgba(34,197,94,.35); background: rgba(34,197,94,.07);
+}
+.clean-verdict .cv-icon { font-size: 22px; flex-shrink: 0; }
+.clean-verdict .cv-body { font-size: 13px; color: var(--text); line-height: 1.6; }
+.clean-verdict .cv-body strong { color: var(--green); }
+.clean-verdict .cv-body code, .check-detail code {
+  font-size: 11px; background: var(--bg); border: 1px solid var(--border);
+  border-radius: 3px; padding: 1px 5px; color: var(--accent);
+}
+.checks-grid { display: flex; flex-direction: column; gap: 8px; }
+.check-row {
+  display: grid; grid-template-columns: 32px 1fr 90px; gap: 0;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 9px; overflow: hidden; align-items: stretch;
+}
+.check-row.row-fixed { border-left: 3px solid var(--amber); }
+.check-row.row-clean { border-left: 3px solid var(--green); }
+.check-num {
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; color: var(--muted);
+  background: var(--th-bg); border-right: 1px solid var(--border); min-width: 32px;
+}
+.check-body { padding: 10px 14px; }
+.check-name { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.check-detail { font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+.check-ba {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+  margin-top: 8px; border-top: 1px solid var(--border); overflow: hidden; border-radius: 4px;
+}
+.check-before { padding: 5px 9px; font-size: 11px; background: rgba(239,68,68,.07); border-right: 1px solid var(--border); }
+.check-after  { padding: 5px 9px; font-size: 11px; background: rgba(34,197,94,.07); }
+.ba-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 2px; }
+.check-before .ba-label { color: var(--red); }
+.check-after  .ba-label { color: var(--green); }
+.check-status {
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: 4px; border-left: 1px solid var(--border); padding: 10px 8px; text-align: center;
+}
+.status-badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 10.5px; font-weight: 700; }
+.sb-clean { background: rgba(34,197,94,.15);  color: var(--green); }
+.sb-fixed { background: rgba(245,158,11,.15); color: var(--amber); }
+
+/* ── CORRELATION SECTION ─────────────────────────────────────────────────── */
+.corr-heatmap-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+.corr-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 2px; margin-top: 10px; }
+.corr-cell {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border-radius: 6px; padding: 10px 4px; font-size: 12px; font-weight: 700; min-height: 56px;
+  transition: transform .15s;
+}
+.corr-cell:hover { transform: scale(1.06); z-index: 2; }
+.corr-cell .cv  { font-size: 15px; font-weight: 800; }
+.corr-cell .cl  { font-size: 10px; font-weight: 600; opacity: .8; margin-top: 2px; }
+.corr-col-headers { display: grid; grid-template-columns: repeat(4,1fr); gap: 2px; margin-top: 10px; }
+.corr-col-headers .ch { text-align: center; font-size: 10.5px; font-weight: 700; color: var(--muted); padding: 4px 2px; }
+.corr-row-label { font-size: 10.5px; font-weight: 700; color: var(--muted); display: flex; align-items: center; padding: 0 8px 0 0; white-space: nowrap; }
+.corr-row-wrap { display: grid; grid-template-columns: 70px 1fr; align-items: center; margin-top: 2px; }
+.corr-pairs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+.corr-pair-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  padding: 14px 16px; display: flex; flex-direction: column; gap: 6px;
+}
+.corr-pair-title { font-size: 13px; font-weight: 700; color: var(--text); }
+.corr-pair-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+.cpb { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 10.5px; font-weight: 700; }
+.cpb-pos  { background: rgba(34,197,94,.15);  color: var(--green); }
+.cpb-neg  { background: rgba(239,68,68,.15);  color: var(--red); }
+.cpb-negl { background: rgba(100,116,139,.15);color: var(--muted); }
+.cpb-weak { background: rgba(245,158,11,.15); color: var(--amber); }
+.cpb-mod  { background: rgba(56,189,248,.15); color: var(--accent); }
+.corr-rval { font-size: 22px; font-weight: 800; }
+.corr-insight-txt { font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+.corr-bar-section { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+.corr-bar-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 12px; }
+
+/* ── DISTRIBUTION SECTION ────────────────────────────────────────────────── */
+.dist-col-block { margin-bottom: 28px; }
+.dist-col-header { margin-bottom: 12px; }
+.dist-col-title {
+  font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 7px;
+}
+.dist-badges { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 8px; }
+.dist-badge {
+  display: inline-block; padding: 3px 10px; border-radius: 12px;
+  font-size: 11px; font-weight: 600; white-space: nowrap;
+}
+.db-red   { background: rgba(239,68,68,.15);   color: var(--red); }
+.db-amber { background: rgba(245,158,11,.15);  color: var(--amber); }
+.db-green { background: rgba(34,197,94,.15);   color: var(--green); }
+.db-muted { background: var(--surface); border: 1px solid var(--border); color: var(--muted); }
+.db-warn  { background: rgba(245,158,11,.12);  color: var(--amber); }
+.db-loss  { background: rgba(239,68,68,.12);   color: var(--red); }
+.dist-insight {
+  font-size: 12px; color: var(--muted); line-height: 1.6;
+  border-left: 3px solid var(--border); padding-left: 10px;
+}
+.dist-charts-row {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+}
+
+/* ── CENTRE & SPREAD TABLE ───────────────────────────────────────────────── */
+.spread-table-wrap {
+  margin-top: 32px;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.spread-table-wrap .section-title-sm {
+  font-size: 13px; font-weight: 700; color: var(--text);
+  padding: 14px 16px 10px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+}
+.spread-table {
+  width: 100%; border-collapse: collapse; font-size: 12.5px;
+}
+.spread-table th {
+  background: var(--th-bg); padding: 9px 14px; text-align: center;
+  font-weight: 700; color: var(--muted); font-size: 11px;
+  text-transform: uppercase; letter-spacing: .5px; white-space: nowrap;
+  border-bottom: 2px solid var(--border);
+}
+.spread-table th:first-child { text-align: left; }
+.spread-table td {
+  padding: 9px 14px; border-bottom: 1px solid var(--border);
+  color: var(--text); text-align: center; white-space: nowrap;
+}
+.spread-table td:first-child { font-weight: 700; color: var(--text); text-align: left; }
+.spread-table tr:nth-child(odd)  td { background: var(--stripe-odd); }
+.spread-table tr:nth-child(even) td { background: var(--stripe-even); }
+.spread-table tr:last-child td { border-bottom: none; }
+.spread-table tr:hover td { background: var(--hover-row) !important; }
+.spread-table .st-accent { color: var(--accent); font-weight: 700; }
+.spread-table .st-muted  { color: var(--muted); }
+.spread-table .st-green  { color: var(--green); font-weight: 700; }
+.spread-table .st-red    { color: var(--red);   font-weight: 700; }
+.spread-table .st-amber  { color: var(--amber); font-weight: 700; }
+
+/* ── CHARTS ──────────────────────────────────────────────────────────────── */
+.charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.chart-box {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 16px; transition: border-color .2s;
+}
+.chart-box:hover { border-color: var(--accent); }
+.chart-box.full { grid-column: 1 / -1; }
+.chart-title { font-size: 12.5px; font-weight: 600; color: var(--text); margin-bottom: 12px; opacity: .9; }
+.chart      { width: 100%; height: 260px; }
+.chart.tall { height: 310px; }
+
+/* ── TABLES ──────────────────────────────────────────────────────────────── */
+.table-wrap { overflow-x: auto; overflow-y: auto; max-height: 340px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.data-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 900px; }
+.data-table th {
+  background: var(--th-bg); padding: 9px 12px; text-align: left; font-weight: 700;
+  border-bottom: 2px solid var(--border); color: var(--muted); font-size: 11px;
+  text-transform: uppercase; letter-spacing: .5px; white-space: nowrap;
+  position: sticky; top: 0; z-index: 2;
+}
+.data-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); color: var(--text); white-space: nowrap; }
+.data-table tr:nth-child(odd)  td { background: var(--stripe-odd); }
+.data-table tr:nth-child(even) td { background: var(--stripe-even); }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: var(--hover-row) !important; }
+.customers-table { min-width: 300px; }
+.customers-table td:last-child { font-weight: 700; color: var(--accent); }
+.profit-pos { color: var(--green); font-weight: 700; }
+.profit-neg { color: var(--red);   font-weight: 700; }
+
+/* ── INSIGHT BOX ─────────────────────────────────────────────────────────── */
+.insight-box {
+  background: var(--surface); border: 1px solid var(--border);
+  border-left: 4px solid var(--insight-border); border-radius: 10px; padding: 18px 20px;
+}
+.insight-title { font-weight: 700; font-size: 13px; color: var(--accent); margin-bottom: 10px; }
+.insight-list { list-style: none; }
+.insight-list li {
+  padding: 5px 0 5px 20px; font-size: 13px; color: var(--text);
+  position: relative; border-bottom: 1px solid var(--border); opacity: .92;
+}
+.insight-list li:last-child { border-bottom: none; }
+.insight-list li::before { content: "▸"; position: absolute; left: 0; color: var(--accent); font-size: 11px; top: 7px; }
+.insight-list li strong { color: var(--amber); }
+.insight-list li .loss  { color: var(--red); font-weight: 600; }
+.insight-list li .gain  { color: var(--green); font-weight: 600; }
+
+/* ── FOOTER ──────────────────────────────────────────────────────────────── */
+.footer { text-align: center; margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); }
+
+/* ── RESPONSIVE ──────────────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .panel-left, .panel-right { display: none; }
+  html, body { overflow: auto; height: auto; }
+  .app { height: auto; }
+  .panels { flex-direction: column; overflow: visible; }
+  .panel-center { overflow: visible; }
+  .charts-row { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<!-- ── TOP BAR ───────────────────────────────────────────────────────────── -->
+<div class="app">
+  <div class="topbar">
+    <div class="topbar-title">
+      <h1>📊 Superstore Sales Analysis</h1>
+      <span class="badge">2014 – 2017</span>
+    </div>
+    <div class="topbar-meta">
+      <span>9,994 rows</span>
+      <span style="color:var(--muted)">|</span>
+      <span>24 columns</span>
+      <span style="color:var(--muted)">|</span>
+      <span>Python + pandas</span>
+    </div>
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+      <span id="themeIcon">☀️</span>
+      <span id="themeLabel">Light Mode</span>
+    </button>
+  </div>
+
+  <!-- ── THREE PANELS ───────────────────────────────────────────────────── -->
+  <div class="panels">
+
+    <!-- LEFT: NAVIGATION -->
+    <nav class="panel-left" id="leftNav">
+      <div class="nav-section-label">Story Chapters</div>
+      <div class="nav-item active"   data-target="sec-overview"   ><span class="nav-icon">📋</span> About Data</div>
+      <div class="nav-item"          data-target="sec-cleaning"   ><span class="nav-icon">🧹</span> Data Cleaning</div>
+      <div class="nav-item"          data-target="sec-distribution"><span class="nav-icon">📊</span> Distribution</div>
+      <div class="nav-item"          data-target="sec-correlation" ><span class="nav-icon">🔗</span> Correlation</div>
+      <div class="nav-item"          data-target="sec-trend"      ><span class="nav-icon">📈</span> Sales Trend</div>
+      <div class="nav-item"          data-target="sec-category"   ><span class="nav-icon">📦</span> Category & Region</div>
+      <div class="nav-item"          data-target="sec-segment"    ><span class="nav-icon">👥</span> Customer Segment</div>
+      <div class="nav-item"          data-target="sec-subcat"     ><span class="nav-icon">🏆</span> Sub-Category Profit</div>
+      <div class="nav-item"          data-target="sec-discount"   ><span class="nav-icon">💸</span> Discount Impact</div>
+      <div class="nav-item"          data-target="sec-shipping"   ><span class="nav-icon">🚚</span> Shipping Modes</div>
+      <div class="nav-item"          data-target="sec-customers"  ><span class="nav-icon">🧑</span> Top Customers</div>
+      <div class="nav-item"          data-target="sec-insights"   ><span class="nav-icon">💡</span> Key Insights</div>
+
+      <div class="nav-divider"></div>
+      <div class="nav-section-label">KPI Summary</div>
+      <div class="nav-kpis">
+        <div class="nav-kpi"><span class="nav-kpi-label">Sales</span><span class="nav-kpi-value a">$2.30M</span></div>
+        <div class="nav-kpi"><span class="nav-kpi-label">Profit</span><span class="nav-kpi-value g">$286K</span></div>
+        <div class="nav-kpi"><span class="nav-kpi-label">Margin</span><span class="nav-kpi-value g">12.47%</span></div>
+        <div class="nav-kpi"><span class="nav-kpi-label">Orders</span><span class="nav-kpi-value">5,009</span></div>
+        <div class="nav-kpi"><span class="nav-kpi-label">Customers</span><span class="nav-kpi-value">793</span></div>
+        <div class="nav-kpi"><span class="nav-kpi-label">Avg Disc.</span><span class="nav-kpi-value am">15.62%</span></div>
+      </div>
+    </nav>
+
+    <!-- CENTER: MAIN CONTENT -->
+    <main class="panel-center" id="mainContent">
+
+      <!-- ABOUT DATA -->
+      <div class="section" id="sec-overview">
+
+        <!-- ① FIXED: Title + description + stats pills -->
+        <div class="about-fixed">
+          <div class="about-title">📋 About Data</div>
+          <p class="about-desc">
+            The <strong>Sample Superstore</strong> dataset is a simulated retail transaction log widely used for business intelligence practice.
+            It covers <strong>4 years</strong> (2014–2017) of orders placed by US customers across three product categories —
+            Furniture, Office Supplies, and Technology — shipped to 531 cities across 49 states.
+            Each row represents a single line item within an order, capturing full order lifecycle from customer and geography
+            through to financials (Sales, Discount, Profit).
+          </p>
+          <div class="about-stats">
+            <span class="about-stat-pill">📁 Source <span class="pv">Sample - Superstore.csv</span></span>
+            <span class="about-stat-pill">📏 Rows <span class="pv">9,994</span></span>
+            <span class="about-stat-pill">🗂 Columns <span class="pv">21</span></span>
+            <span class="about-stat-pill">📅 Period <span class="pv">Jan 2014 – Dec 2017</span></span>
+            <span class="about-stat-pill">❌ Missing <span class="pv g">0</span></span>
+            <span class="about-stat-pill">♻️ Duplicates <span class="pv g">0</span></span>
+            <span class="about-stat-pill">⚠ Whitespace fixed <span class="pv am">16 cells</span></span>
+          </div>
+        </div>
+
+        <!-- ② Data Quality Banner -->
+        <div class="warn-banner">
+          <span style="font-size:18px">🔍</span>
+          <div class="cb-text">
+            <strong>Data Quality Check — 1 minor issue found, auto-fixed on load.</strong>
+            &nbsp;16 cells had leading/trailing whitespace in string columns (column headers) — stripped automatically via <code>df.columns.str.strip()</code>.
+            No missing values, no duplicate rows, no negative quantities, no invalid discounts, no ship-before-order dates.
+            <strong style="color:var(--green)"> Dataset is analysis-ready.</strong>
+          </div>
+        </div>
+
+        <!-- ③ Color legend (fixed, above scroll) -->
+        <div class="col-legend">
+          <span class="legend-item"><span class="legend-dot ld-num"></span> Numerical</span>
+          <span class="legend-item"><span class="legend-dot ld-cat"></span> Categorical</span>
+          <span class="legend-item"><span class="legend-dot ld-uid"></span> Unique ID / Date</span>
+          <span class="legend-item"><span class="legend-dot ld-text"></span> Free Text</span>
+        </div>
+
+        <!-- ④ SCROLLABLE: Column dictionary -->
+        <div class="col-scroll-wrap">
+          <table class="col-dict">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Column Name</th>
+                <th>Type</th>
+                <th>Unique Values</th>
+                <th>Sample Value</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1</td>
+                <td class="col-name-cell">Row ID</td>
+                <td><span class="col-badge cb-num">Numerical</span></td>
+                <td class="col-unique">9,994 unique</td>
+                <td>1</td>
+                <td>Sequential row number — unique identifier for each line item.</td>
+              </tr>
+              <tr>
+                <td>2</td>
+                <td class="col-name-cell">Order ID</td>
+                <td><span class="col-badge cb-uid">Unique ID</span></td>
+                <td class="col-unique">5,009 unique</td>
+                <td>CA-2016-152156</td>
+                <td>Unique order reference; one order can contain multiple line items (rows).</td>
+              </tr>
+              <tr>
+                <td>3</td>
+                <td class="col-name-cell">Order Date</td>
+                <td><span class="col-badge cb-date">Date</span></td>
+                <td class="col-unique">1,237 unique</td>
+                <td>11/8/2016</td>
+                <td>Date the customer placed the order (MM/DD/YYYY).</td>
+              </tr>
+              <tr>
+                <td>4</td>
+                <td class="col-name-cell">Ship Date</td>
+                <td><span class="col-badge cb-date">Date</span></td>
+                <td class="col-unique">1,334 unique</td>
+                <td>11/11/2016</td>
+                <td>Date the order was dispatched; always on or after Order Date.</td>
+              </tr>
+              <tr>
+                <td>5</td>
+                <td class="col-name-cell">Ship Mode</td>
+                <td><span class="col-badge cb-cat">Categorical</span></td>
+                <td class="col-unique">4 values</td>
+                <td>Second Class</td>
+                <td>Delivery speed tier: Same Day, First Class, Second Class, Standard Class.</td>
+              </tr>
+              <tr>
+                <td>6</td>
+                <td class="col-name-cell">Customer ID</td>
+                <td><span class="col-badge cb-uid">Unique ID</span></td>
+                <td class="col-unique">793 unique</td>
+                <td>CG-12520</td>
+                <td>Unique identifier for each customer; links all orders by the same person.</td>
+              </tr>
+              <tr>
+                <td>7</td>
+                <td class="col-name-cell">Customer Name</td>
+                <td><span class="col-badge cb-text">Free Text</span></td>
+                <td class="col-unique">793 unique</td>
+                <td>Claire Gute</td>
+                <td>Full name of the customer who placed the order.</td>
+              </tr>
+              <tr>
+                <td>8</td>
+                <td class="col-name-cell">Segment</td>
+                <td><span class="col-badge cb-cat">Categorical</span></td>
+                <td class="col-unique">3 values</td>
+                <td>Consumer</td>
+                <td>Customer type: Consumer, Corporate, or Home Office.</td>
+              </tr>
+              <tr>
+                <td>9</td>
+                <td class="col-name-cell">Country</td>
+                <td><span class="col-badge cb-cat">Categorical</span></td>
+                <td class="col-unique">1 value</td>
+                <td>United States</td>
+                <td>Country of delivery — always "United States" in this dataset.</td>
+              </tr>
+              <tr>
+                <td>10</td>
+                <td class="col-name-cell">City</td>
+                <td><span class="col-badge cb-text">Free Text</span></td>
+                <td class="col-unique">531 unique</td>
+                <td>Henderson</td>
+                <td>Destination city where the order was shipped.</td>
+              </tr>
+              <tr>
+                <td>11</td>
+                <td class="col-name-cell">State</td>
+                <td><span class="col-badge cb-cat">Categorical</span></td>
+                <td class="col-unique">49 values</td>
+                <td>Kentucky</td>
+                <td>US state of delivery — covers 49 of 50 states.</td>
+              </tr>
+              <tr>
+                <td>12</td>
+                <td class="col-name-cell">Postal Code</td>
+                <td><span class="col-badge cb-num">Numerical</span></td>
+                <td class="col-unique">631 unique</td>
+                <td>42420</td>
+                <td>5-digit US ZIP code of the delivery address.</td>
+              </tr>
+              <tr>
+                <td>13</td>
+                <td class="col-name-cell">Region</td>
+                <td><span class="col-badge cb-cat">Categorical</span></td>
+                <td class="col-unique">4 values</td>
+                <td>South</td>
+                <td>US sales region: West, East, Central, South.</td>
+              </tr>
+              <tr>
+                <td>14</td>
+                <td class="col-name-cell">Product ID</td>
+                <td><span class="col-badge cb-uid">Unique ID</span></td>
+                <td class="col-unique">1,862 unique</td>
+                <td>FUR-BO-10001798</td>
+                <td>Unique product SKU; encodes category prefix (FUR, OFF, TEC).</td>
+              </tr>
+              <tr>
+                <td>15</td>
+                <td class="col-name-cell">Category</td>
+                <td><span class="col-badge cb-cat">Categorical</span></td>
+                <td class="col-unique">3 values</td>
+                <td>Furniture</td>
+                <td>Top-level product group: Furniture, Office Supplies, Technology.</td>
+              </tr>
+              <tr>
+                <td>16</td>
+                <td class="col-name-cell">Sub-Category</td>
+                <td><span class="col-badge cb-cat">Categorical</span></td>
+                <td class="col-unique">17 values</td>
+                <td>Bookcases</td>
+                <td>Product sub-group within a Category (e.g. Chairs, Phones, Binders).</td>
+              </tr>
+              <tr>
+                <td>17</td>
+                <td class="col-name-cell">Product Name</td>
+                <td><span class="col-badge cb-text">Free Text</span></td>
+                <td class="col-unique">1,850 unique</td>
+                <td>Bush Somerset Bookcase</td>
+                <td>Full descriptive name of the specific product ordered.</td>
+              </tr>
+              <tr>
+                <td>18</td>
+                <td class="col-name-cell">Sales</td>
+                <td><span class="col-badge cb-num">Numerical</span></td>
+                <td class="col-unique">5,825 unique</td>
+                <td>$261.96</td>
+                <td>Revenue from this line item after discount (in USD).</td>
+              </tr>
+              <tr>
+                <td>19</td>
+                <td class="col-name-cell">Quantity</td>
+                <td><span class="col-badge cb-num">Numerical</span></td>
+                <td class="col-unique">14 values (1–14)</td>
+                <td>2</td>
+                <td>Number of units ordered for this line item.</td>
+              </tr>
+              <tr>
+                <td>20</td>
+                <td class="col-name-cell">Discount</td>
+                <td><span class="col-badge cb-num">Numerical</span></td>
+                <td class="col-unique">12 values (0–0.8)</td>
+                <td>0.0</td>
+                <td>Discount applied as a decimal (0 = no discount, 0.8 = 80% off).</td>
+              </tr>
+              <tr>
+                <td>21</td>
+                <td class="col-name-cell">Profit</td>
+                <td><span class="col-badge cb-num">Numerical</span></td>
+                <td class="col-unique">7,287 unique</td>
+                <td>$41.91</td>
+                <td>Profit (or loss if negative) earned on this line item after costs and discounts.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- DATA CLEANING -->
+      <div class="section" id="sec-cleaning">
+
+        <!-- summary cards row -->
+        <div class="about-fixed" style="margin-bottom:16px">
+          <div class="about-title">🧹 Data Cleaning</div>
+          <p class="about-desc">
+            Python (<code style="font-size:12px;background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:1px 5px;color:var(--accent)">pandas</code>) was used to run <strong>9 quality checks</strong> on the raw dataset.
+            Each check is documented below with the exact finding and the action taken.
+            Only <strong>2 genuine issues</strong> were found — both minor and auto-corrected.
+            No rows were dropped; the final dataset remains at <strong>9,994 rows × 21 columns</strong>.
+          </p>
+        </div>
+
+        <!-- 4-stat summary -->
+        <div class="clean-summary-row">
+          <div class="clean-stat-card"><div class="cs-num g">9</div><div class="cs-lbl">Checks Run</div></div>
+          <div class="clean-stat-card"><div class="cs-num am">2</div><div class="cs-lbl">Issues Found</div></div>
+          <div class="clean-stat-card"><div class="cs-num g">2</div><div class="cs-lbl">Auto-Fixed</div></div>
+          <div class="clean-stat-card"><div class="cs-num g">0</div><div class="cs-lbl">Rows Dropped</div></div>
+        </div>
+
+        <!-- verdict banner -->
+        <div class="clean-verdict">
+          <span class="cv-icon">✅</span>
+          <div class="cv-body">
+            <strong>Dataset is clean and analysis-ready.</strong>
+            &nbsp;Two minor issues were found and fixed automatically on load:
+            (1) 16 <code>Product Name</code> cells had trailing whitespace — stripped via <code>str.strip()</code>;
+            (2) <code>Order Date</code> &amp; <code>Ship Date</code> were stored as raw strings — converted to <code>datetime64</code> via <code>pd.to_datetime()</code>.
+            All other checks passed with zero issues.
+          </div>
+        </div>
+
+        <!-- per-check detail rows -->
+        <div class="checks-grid">
+
+          <!-- 1 -->
+          <div class="check-row row-clean">
+            <div class="check-num">1</div>
+            <div class="check-body">
+              <div class="check-name">Missing Values</div>
+              <div class="check-detail">Checked every column for <code style="font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:3px;padding:1px 4px;color:var(--accent)">NaN</code> / blank cells using <code style="font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:3px;padding:1px 4px;color:var(--accent)">df.isnull().sum()</code>.</div>
+              <div class="check-ba">
+                <div class="check-before"><div class="ba-label">Before</div>0 missing values across all 21 columns</div>
+                <div class="check-after"><div class="ba-label">After</div>0 missing values — no action needed</div>
+              </div>
+            </div>
+            <div class="check-status"><span class="status-badge sb-clean">✓ Clean</span></div>
+          </div>
+
+          <!-- 2 -->
+          <div class="check-row row-clean">
+            <div class="check-num">2</div>
+            <div class="check-body">
+              <div class="check-name">Duplicate Rows</div>
+              <div class="check-detail">Checked for exact full-row duplicates using <code style="font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:3px;padding:1px 4px;color:var(--accent)">df.duplicated().sum()</code>.</div>
+              <div class="check-ba">
+                <div class="check-before"><div class="ba-label">Before</div>0 duplicate rows found</div>
+                <div class="check-after"><div class="ba-label">After</div>0 duplicates — no rows dropped</div>
+              </div>
+            </div>
+            <div class="check-status"><span class="status-badge sb-clean">✓ Clean</span></div>
+          </div>
+
+          <!-- 3 -->
+          <div class="check-row row-fixed">
+            <div class="check-num">3</div>
+            <div class="check-body">
+              <div class="check-name">Date Column Data Types</div>
+              <div class="check-detail">Order Date and Ship Date were stored as plain text strings (object dtype), making date arithmetic impossible without conversion.</div>
+              <div class="check-ba">
+                <div class="check-before"><div class="ba-label">Before</div>Both columns: dtype = <em>object</em> (raw string "11/8/2016")</div>
+                <div class="check-after"><div class="ba-label">After</div>Both columns: dtype = <em>datetime64</em> via pd.to_datetime()</div>
+              </div>
+            </div>
+            <div class="check-status"><span class="status-badge sb-fixed">⚙ Fixed</span></div>
+          </div>
+
+          <!-- 4 -->
+          <div class="check-row row-clean">
+            <div class="check-num">4</div>
+            <div class="check-body">
+              <div class="check-name">Ship Date Before Order Date</div>
+              <div class="check-detail">Checked for logical impossibility: a shipment dispatched before the order was placed.</div>
+              <div class="check-ba">
+                <div class="check-before"><div class="ba-label">Before</div>0 rows where Ship Date &lt; Order Date</div>
+                <div class="check-after"><div class="ba-label">After</div>0 invalid date sequences — no action needed</div>
+              </div>
+            </div>
+            <div class="check-status"><span class="status-badge sb-clean">✓ Clean</span></div>
+          </div>
+
+          <!-- 5 -->
+          <div class="check-row row-fixed">
+            <div class="check-num">5</div>
+            <div class="check-body">
+              <div class="check-name">Whitespace in Product Name</div>
+              <div class="check-detail">Scanned all text columns for leading/trailing whitespace that could cause silent mismatches in groupby or joins.</div>
+              <div class="check-ba">
+                <div class="check-before"><div class="ba-label">Before</div>16 Product Name cells had trailing spaces (e.g. "Newell 322&nbsp;&nbsp;")</div>
+                <div class="check-after"><div class="ba-label">After</div>All 16 stripped via df['Product Name'].str.strip()</div>
+              </div>
+            </div>
+            <div class="check-status"><span class="status-badge sb-fixed">⚙ Fixed</span></div>
+          </div>
+
+          <!-- 6 -->
+          <div class="check-row row-clean">
+            <div class="check-num">6</div>
+            <div class="check-body">
+              <div class="check-name">Negative Sales Values</div>
+              <div class="check-detail">Sales should always be ≥ 0. Negative values would indicate data entry errors or returns not handled properly.</div>
+              <div class="check-ba">
+                <div class="check-before"><div class="ba-label">Before</div>0 rows with Sales &lt; 0</div>
+                <div class="check-after"><div class="ba-label">After</div>All Sales values are positive — no action needed</div>
+              </div>
+            </div>
+            <div class="check-status"><span class="status-badge sb-clean">✓ Clean</span></div>
+          </div>
+
+          <!-- 7 -->
+          <div class="check-row row-clean">
+            <div class="check-num">7</div>
+            <div class="check-body">
+              <div class="check-name">Negative Quantity Values</div>
+              <div class="check-detail">Quantity should be a positive integer. Negative values would indicate returns or data errors.</div>
+              <div class="check-ba">
+                <div class="check-before"><div class="ba-label">Before</div>0 rows with Quantity &lt; 0; range is 1–14</div>
+                <div class="check-after"><div class="ba-label">After</div>All Quantity values are valid — no action needed</div>
+              </div>
+            </div>
+            <div class="check-status"><span class="status-badge sb-clean">✓ Clean</span></div>
+          </div>
+
+          <!-- 8 -->
+          <div class="check-row row-clean">
+            <div class="check-num">8</div>
+            <div class="check-body">
+              <div class="check-name">Discount Out of Range</div>
+              <div class="check-detail">Discount is a decimal between 0.0 (no discount) and 1.0 (100% off). Values above 1.0 would be invalid.</div>
+              <div class="check-ba">
+                <div class="check-before"><div class="ba-label">Before</div>0 rows with Discount &gt; 1.0; max value = 0.8 (80%)</div>
+                <div class="check-after"><div class="ba-label">After</div>All discounts are within 0.0–0.8 range — no action needed</div>
+              </div>
+            </div>
+            <div class="check-status"><span class="status-badge sb-clean">✓ Clean</span></div>
+          </div>
+
+          <!-- 9 -->
+          <div class="check-row row-clean">
+            <div class="check-num">9</div>
+            <div class="check-body">
+              <div class="check-name">Postal Code Format</div>
+              <div class="check-detail">Postal Code is stored as <em>int64</em>, so leading zeros are dropped (e.g. 01234 → 1234). This is a known storage behaviour — the actual values are valid US ZIP codes.</div>
+              <div class="check-ba">
+                <div class="check-before"><div class="ba-label">Before</div>449 codes appear as 4-digit integers due to leading-zero drop in int64 storage</div>
+                <div class="check-after"><div class="ba-label">After</div>No data loss — values are valid ZIPs; use str.zfill(5) for display if needed</div>
+              </div>
+            </div>
+            <div class="check-status"><span class="status-badge sb-clean">✓ Clean</span></div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- DATA DISTRIBUTION -->
+      <div class="section" id="sec-distribution">
+        <div class="about-fixed" style="margin-bottom:16px">
+          <div class="about-title">📊 Data Distribution</div>
+          <p class="about-desc">
+            Histograms show how values are <strong>spread</strong> across each numerical column.
+            Box plots reveal <strong>median, quartiles, and outliers</strong> at a glance.
+            Together they tell you whether the data is symmetric, skewed, or dominated by extreme values.
+            All 4 numerical columns — <strong>Sales, Quantity, Discount, Profit</strong> — are analysed below.
+          </p>
+        </div>
+
+        <!-- SALES -->
+        <div class="dist-col-block">
+          <div class="dist-col-header">
+            <div class="dist-col-title">💰 Sales</div>
+            <div class="dist-badges">
+              <span class="dist-badge db-red">Highly Right-Skewed</span>
+              <span class="dist-badge db-muted">Mean $229.86 &nbsp;|&nbsp; Median $54.49 &nbsp;|&nbsp; Std $623.25</span>
+              <span class="dist-badge db-warn">1,167 outliers (high)</span>
+            </div>
+            <p class="dist-insight">Most orders are small ($17–$210). A long right tail of large bulk orders pulls the mean far above the median. 1,167 orders exceed the upper fence of $499 — these are high-value orders worth monitoring.</p>
+          </div>
+          <div class="dist-charts-row">
+            <div class="chart-box"><div class="chart-title">Histogram — Sales distribution (20 bins)</div><div id="distHistSales" class="chart"></div></div>
+            <div class="chart-box"><div class="chart-title">Box Plot — Sales spread &amp; outliers</div><div id="distBoxSales" class="chart"></div></div>
+          </div>
+        </div>
+
+        <!-- QUANTITY -->
+        <div class="dist-col-block">
+          <div class="dist-col-header">
+            <div class="dist-col-title">📦 Quantity</div>
+            <div class="dist-badges">
+              <span class="dist-badge db-amber">Right-Skewed (Positive)</span>
+              <span class="dist-badge db-muted">Mean 3.79 &nbsp;|&nbsp; Median 3 &nbsp;|&nbsp; Std 2.23</span>
+              <span class="dist-badge db-warn">170 high outliers (qty ≥ 10)</span>
+            </div>
+            <p class="dist-insight">Most orders are for 1–5 units. Single-item orders are most common. Quantities above 9 (170 rows) are statistical outliers — likely bulk/wholesale orders.</p>
+          </div>
+          <div class="dist-charts-row">
+            <div class="chart-box"><div class="chart-title">Histogram — Quantity (per unit count)</div><div id="distHistQty" class="chart"></div></div>
+            <div class="chart-box"><div class="chart-title">Box Plot — Quantity spread &amp; outliers</div><div id="distBoxQty" class="chart"></div></div>
+          </div>
+        </div>
+
+        <!-- DISCOUNT -->
+        <div class="dist-col-block">
+          <div class="dist-col-header">
+            <div class="dist-col-title">🏷 Discount</div>
+            <div class="dist-badges">
+              <span class="dist-badge db-amber">Right-Skewed (Positive)</span>
+              <span class="dist-badge db-muted">Mean 15.6% &nbsp;|&nbsp; Median 20% &nbsp;|&nbsp; Std 20.7%</span>
+              <span class="dist-badge db-warn">856 orders with discount &gt; 50%</span>
+            </div>
+            <p class="dist-insight">Nearly half of orders have zero discount. When discounts are applied, 20% is the most common tier. Discounts of 50–80% exist and correlate strongly with profit losses.</p>
+          </div>
+          <div class="dist-charts-row">
+            <div class="chart-box"><div class="chart-title">Histogram — Discount tiers (5% bins)</div><div id="distHistDisc" class="chart"></div></div>
+            <div class="chart-box"><div class="chart-title">Box Plot — Discount spread &amp; outliers</div><div id="distBoxDisc" class="chart"></div></div>
+          </div>
+        </div>
+
+        <!-- PROFIT -->
+        <div class="dist-col-block">
+          <div class="dist-col-header">
+            <div class="dist-col-title">📈 Profit</div>
+            <div class="dist-badges">
+              <span class="dist-badge db-red">Highly Right-Skewed</span>
+              <span class="dist-badge db-muted">Mean $28.66 &nbsp;|&nbsp; Median $8.67 &nbsp;|&nbsp; Std $234.26</span>
+              <span class="dist-badge db-loss">604 loss outliers &nbsp;|&nbsp; 1,277 high-profit outliers</span>
+            </div>
+            <p class="dist-insight">Profit spans from -$6,600 (severe losses) to +$8,400 (high-value gains). The median is just $8.67 — most orders are mildly profitable. Both tails are extreme, making this a high-variance, high-risk column.</p>
+          </div>
+          <div class="dist-charts-row">
+            <div class="chart-box"><div class="chart-title">Histogram — Profit distribution (20 bins)</div><div id="distHistProfit" class="chart"></div></div>
+            <div class="chart-box"><div class="chart-title">Box Plot — Profit spread &amp; outliers</div><div id="distBoxProfit" class="chart"></div></div>
+          </div>
+        </div>
+
+        <!-- CENTRE & SPREAD TABLE -->
+        <div class="spread-table-wrap">
+          <div class="section-title-sm">📐 Centre &amp; Spread — Summary Statistics</div>
+          <table class="spread-table">
+            <thead>
+              <tr>
+                <th>Column</th>
+                <th>Mean</th>
+                <th>Median</th>
+                <th>Mode</th>
+                <th>Std Dev (σ)</th>
+                <th>IQR</th>
+                <th>Min</th>
+                <th>Max</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>💰 Sales ($)</td>
+                <td class="st-accent">229.86</td>
+                <td>54.49</td>
+                <td class="st-muted">12.96 <span style="font-size:10px;color:var(--muted)">(×57)</span></td>
+                <td class="st-amber">623.25</td>
+                <td>192.66</td>
+                <td class="st-muted">0.44</td>
+                <td class="st-green">22,638.48</td>
+              </tr>
+              <tr>
+                <td>📦 Quantity</td>
+                <td class="st-accent">3.79</td>
+                <td>3</td>
+                <td class="st-muted">3 <span style="font-size:10px;color:var(--muted)">(×2,409)</span></td>
+                <td>2.23</td>
+                <td>3</td>
+                <td class="st-muted">1</td>
+                <td class="st-green">14</td>
+              </tr>
+              <tr>
+                <td>🏷 Discount</td>
+                <td class="st-accent">0.16 <span style="font-size:10px">(16%)</span></td>
+                <td>0.20 <span style="font-size:10px">(20%)</span></td>
+                <td class="st-muted">0.00 <span style="font-size:10px;color:var(--muted)">(×4,798)</span></td>
+                <td>0.21 <span style="font-size:10px">(21%)</span></td>
+                <td>0.20 <span style="font-size:10px">(20%)</span></td>
+                <td class="st-muted">0.00</td>
+                <td class="st-amber">0.80 <span style="font-size:10px">(80%)</span></td>
+              </tr>
+              <tr>
+                <td>📈 Profit ($)</td>
+                <td class="st-accent">28.66</td>
+                <td>8.67</td>
+                <td class="st-muted">0.00 <span style="font-size:10px;color:var(--muted)">(×65)</span></td>
+                <td class="st-amber">234.26</td>
+                <td>27.63</td>
+                <td class="st-red">−6,599.98</td>
+                <td class="st-green">8,399.98</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+
+      <!-- CORRELATION -->
+      <div class="section" id="sec-correlation">
+
+        <!-- header -->
+        <div class="about-fixed" style="margin-bottom:16px">
+          <div class="about-title">🔗 Data Correlation</div>
+          <p class="about-desc">
+            Correlation measures how strongly two columns move <strong>together</strong>.
+            A value of <strong>+1</strong> means they rise together perfectly; <strong>-1</strong> means one rises as the other falls; <strong>0</strong> means no linear relationship.
+            Below: a heatmap of all numerical pairs, then deep-dive scatter plots and grouped bar charts showing how categories, discounts, and sales size affect profit.
+          </p>
+        </div>
+
+        <!-- HEATMAP -->
+        <div class="corr-heatmap-wrap">
+          <div class="about-title" style="font-size:14px;margin-bottom:4px">Pearson Correlation Matrix</div>
+          <p style="font-size:11.5px;color:var(--muted);margin-bottom:12px">All 4 numerical columns vs each other. Darker = stronger relationship.</p>
+          <div id="corrHeatmap" style="width:100%;height:280px"></div>
+        </div>
+
+        <!-- KEY PAIRS summary cards -->
+        <div class="corr-pairs-grid">
+          <div class="corr-pair-card">
+            <div class="corr-pair-title">💸 Discount → Profit</div>
+            <div class="corr-pair-badges">
+              <span class="cpb cpb-neg">Negative</span>
+              <span class="cpb cpb-weak">Weak (r = -0.219)</span>
+            </div>
+            <div class="corr-rval" style="color:var(--red)">r = -0.219</div>
+            <div class="corr-insight-txt">Higher discounts reduce profit. The grouped bar below shows this clearly: average profit collapses from +$97 at 1-10% discount to <strong style="color:var(--red)">-$299</strong> at 41-50%.</div>
+          </div>
+          <div class="corr-pair-card">
+            <div class="corr-pair-title">💰 Sales → Profit</div>
+            <div class="corr-pair-badges">
+              <span class="cpb cpb-pos">Positive</span>
+              <span class="cpb cpb-mod">Moderate (r = 0.479)</span>
+            </div>
+            <div class="corr-rval" style="color:var(--green)">r = +0.479</div>
+            <div class="corr-insight-txt">Larger orders tend to generate more profit. Orders above $5K average <strong style="color:var(--green)">$2,475 profit</strong> vs just $3.71 for orders under $50.</div>
+          </div>
+          <div class="corr-pair-card">
+            <div class="corr-pair-title">📦 Quantity → Sales</div>
+            <div class="corr-pair-badges">
+              <span class="cpb cpb-pos">Positive</span>
+              <span class="cpb cpb-weak">Weak (r = 0.201)</span>
+            </div>
+            <div class="corr-rval" style="color:var(--accent)">r = +0.201</div>
+            <div class="corr-insight-txt">More units bought slightly raises total order value, but the relationship is weak — unit price variation dominates.</div>
+          </div>
+          <div class="corr-pair-card">
+            <div class="corr-pair-title">📦 Quantity → Profit</div>
+            <div class="corr-pair-badges">
+              <span class="cpb cpb-negl">Negligible</span>
+              <span class="cpb cpb-negl">r = +0.066</span>
+            </div>
+            <div class="corr-rval" style="color:var(--muted)">r = +0.066</div>
+            <div class="corr-insight-txt">Buying more units has almost no effect on profit. Profitability is driven by product margins and discounts, not volume alone.</div>
+          </div>
+        </div>
+
+        <!-- SCATTER: Discount vs Profit + Sales vs Profit -->
+        <div class="charts-row" style="margin-bottom:16px">
+          <div class="chart-box"><div class="chart-title">Scatter — Discount vs Profit (500 orders, red = loss)</div><div id="corrScatterDiscProfit" class="chart tall"></div></div>
+          <div class="chart-box"><div class="chart-title">Scatter — Sales vs Profit (500 orders)</div><div id="corrScatterSalesProfit" class="chart tall"></div></div>
+        </div>
+
+        <!-- BAR: Discount bins vs Avg Profit -->
+        <div class="corr-bar-section">
+          <div class="corr-bar-title">📉 Average Profit by Discount Tier — the clearest pattern in the data</div>
+          <div id="corrDiscBars" style="width:100%;height:260px"></div>
+        </div>
+
+        <!-- BAR: Sales size vs Avg Profit -->
+        <div class="corr-bar-section">
+          <div class="corr-bar-title">📈 Average Profit by Order Size — bigger orders, bigger profits</div>
+          <div id="corrSalesBars" style="width:100%;height:220px"></div>
+        </div>
+
+        <!-- BAR: Category vs Avg Profit -->
+        <div class="charts-row">
+          <div class="chart-box"><div class="chart-title">Avg Profit per Order by Category</div><div id="corrCatBars" class="chart"></div></div>
+          <div class="chart-box"><div class="chart-title">Avg Profit per Order by Region</div><div id="corrRegionBars" class="chart"></div></div>
+        </div>
+
+      </div>
+
+      <!-- SALES TREND -->
+      <div class="section" id="sec-trend">
+        <div class="section-header">
+          <div class="section-title">📈 Sales &amp; Profit Trend</div>
+          <p class="section-note">Monthly sales from 2014–2017 show consistent year-end peaks; yearly profit has grown every single year.</p>
+        </div>
+        <div class="charts-row">
+          <div class="chart-box full"><div class="chart-title">Monthly Sales Trend (2014–2017)</div><div id="monthlyChart" class="chart tall"></div></div>
+        </div>
+        <div class="charts-row">
+          <div class="chart-box full"><div class="chart-title">Yearly Sales vs Profit</div><div id="yearlyChart" class="chart"></div></div>
+        </div>
+      </div>
+
+      <!-- CATEGORY & REGION -->
+      <div class="section" id="sec-category">
+        <div class="section-header">
+          <div class="section-title">📦 Category &amp; Region Performance</div>
+          <p class="section-note">Technology leads in both sales and profit. The West region generates the highest revenue.</p>
+        </div>
+        <div class="charts-row">
+          <div class="chart-box"><div class="chart-title">Sales &amp; Profit by Category</div><div id="categoryChart" class="chart"></div></div>
+          <div class="chart-box"><div class="chart-title">Sales by Region</div><div id="regionChart" class="chart"></div></div>
+        </div>
+      </div>
+
+      <!-- SEGMENT -->
+      <div class="section" id="sec-segment">
+        <div class="section-header">
+          <div class="section-title">👥 Customer Segment</div>
+          <p class="section-note">Consumer segment drives the most revenue; all three segments are profitable.</p>
+        </div>
+        <div class="charts-row">
+          <div class="chart-box"><div class="chart-title">Sales by Segment</div><div id="segmentPieChart" class="chart"></div></div>
+          <div class="chart-box"><div class="chart-title">Profit by Segment</div><div id="segmentProfitChart" class="chart"></div></div>
+        </div>
+      </div>
+
+      <!-- SUB-CATEGORY PROFIT -->
+      <div class="section" id="sec-subcat">
+        <div class="section-header">
+          <div class="section-title">🏆 Sub-Category Profit Analysis</div>
+          <p class="section-note">Copiers and Phones are the most profitable. Tables and Bookcases are <strong style="color:var(--red)">losing money</strong>.</p>
+        </div>
+        <div class="charts-row">
+          <div class="chart-box"><div class="chart-title">Top 10 Sub-Categories by Profit</div><div id="top10Chart" class="chart tall"></div></div>
+          <div class="chart-box"><div class="chart-title">Loss-Making Sub-Categories</div><div id="bottom5Chart" class="chart tall"></div></div>
+        </div>
+      </div>
+
+      <!-- DISCOUNT vs PROFIT -->
+      <div class="section" id="sec-discount">
+        <div class="about-fixed" style="margin-bottom:16px">
+          <div class="about-title">💸 Discount Bands vs Profit Margin</div>
+          <p class="about-desc">
+            Orders are grouped into <strong>9 discount bands</strong> (0 %, 1–10 %, … 71–80 %).
+            For each band we measure <em>average profit per order</em> and <em>overall profit margin %</em>
+            (total profit ÷ total sales). The pattern is stark: every step above <strong style="color:var(--amber)">20 %</strong>
+            discount pushes margin into the red, and bands above <strong style="color:var(--red)">40 %</strong> lose money on
+            <em>every single order</em>.
+          </p>
+        </div>
+
+        <!-- Chart row 1: dual-axis avg profit + margin line -->
+        <div class="charts-row" style="margin-bottom:14px">
+          <div class="chart-box full">
+            <div class="chart-title">📉 Avg Profit per Order &amp; Profit Margin % — by Discount Band</div>
+            <div id="discBandDual" style="width:100%;height:300px"></div>
+          </div>
+        </div>
+
+        <!-- Chart row 2: stacked profitable vs loss orders -->
+        <div class="charts-row" style="margin-bottom:14px">
+          <div class="chart-box full">
+            <div class="chart-title">🟢🔴 Profitable vs Loss Orders — by Discount Band</div>
+            <div id="discBandStack" style="width:100%;height:260px"></div>
+          </div>
+        </div>
+
+        <!-- Scatter (existing) -->
+        <div class="charts-row" style="margin-bottom:14px">
+          <div class="chart-box full"><div class="chart-title">Discount vs Profit — 500 sampled orders (red = loss)</div><div id="scatterChart" class="chart tall"></div></div>
+        </div>
+
+        <!-- Detail table -->
+        <div class="spread-table-wrap">
+          <div class="section-title-sm">📋 Discount Band Detail — all 9,994 orders</div>
+          <table class="spread-table">
+            <thead>
+              <tr>
+                <th>Discount Band</th>
+                <th>Orders</th>
+                <th>Avg Sales ($)</th>
+                <th>Avg Profit ($)</th>
+                <th>Total Sales ($)</th>
+                <th>Total Profit ($)</th>
+                <th>Profit Margin %</th>
+                <th>% Orders at Loss</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>🟢 0%</td>
+                <td>4,798</td>
+                <td>226.74</td>
+                <td class="st-green">66.90</td>
+                <td>1,087,908</td>
+                <td class="st-green">320,988</td>
+                <td class="st-green">29.51%</td>
+                <td class="st-green">0.0%</td>
+              </tr>
+              <tr>
+                <td>🟢 1–10%</td>
+                <td>94</td>
+                <td>578.40</td>
+                <td class="st-green">96.06</td>
+                <td>54,369</td>
+                <td class="st-green">9,029</td>
+                <td class="st-green">16.61%</td>
+                <td class="st-green">4.3%</td>
+              </tr>
+              <tr>
+                <td>🟡 11–20%</td>
+                <td>3,709</td>
+                <td>213.58</td>
+                <td class="st-accent">24.74</td>
+                <td>792,153</td>
+                <td class="st-accent">91,756</td>
+                <td class="st-accent">11.58%</td>
+                <td class="st-amber">14.0%</td>
+              </tr>
+              <tr>
+                <td>🔴 21–30%</td>
+                <td>227</td>
+                <td>454.74</td>
+                <td class="st-red">−45.68</td>
+                <td>103,227</td>
+                <td class="st-red">−10,369</td>
+                <td class="st-red">−10.05%</td>
+                <td class="st-red">91.6%</td>
+              </tr>
+              <tr>
+                <td>🔴 31–40%</td>
+                <td>233</td>
+                <td>561.85</td>
+                <td class="st-red">−109.22</td>
+                <td>130,911</td>
+                <td class="st-red">−25,448</td>
+                <td class="st-red">−19.44%</td>
+                <td class="st-red">88.8%</td>
+              </tr>
+              <tr>
+                <td>🔴 41–50%</td>
+                <td>77</td>
+                <td>836.41</td>
+                <td class="st-red">−298.70</td>
+                <td>64,404</td>
+                <td class="st-red">−23,000</td>
+                <td class="st-red">−35.71%</td>
+                <td class="st-red">100%</td>
+              </tr>
+              <tr>
+                <td>🔴 51–60%</td>
+                <td>138</td>
+                <td>48.15</td>
+                <td class="st-red">−43.08</td>
+                <td>6,645</td>
+                <td class="st-red">−5,945</td>
+                <td class="st-red">−89.46%</td>
+                <td class="st-red">100%</td>
+              </tr>
+              <tr>
+                <td>🔴 61–70%</td>
+                <td>418</td>
+                <td>97.18</td>
+                <td class="st-red">−95.87</td>
+                <td>40,620</td>
+                <td class="st-red">−40,075</td>
+                <td class="st-red">−98.66%</td>
+                <td class="st-red">100%</td>
+              </tr>
+              <tr>
+                <td>🔴 71–80%</td>
+                <td>300</td>
+                <td>56.55</td>
+                <td class="st-red">−101.80</td>
+                <td>16,964</td>
+                <td class="st-red">−30,539</td>
+                <td class="st-red">−180.03%</td>
+                <td class="st-red">100%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SHIPPING -->
+      <div class="section" id="sec-shipping">
+        <div class="section-header">
+          <div class="section-title">🚚 Shipping Mode Distribution</div>
+          <p class="section-note">Standard Class accounts for over 59% of all shipments — customers are cost-sensitive on delivery.</p>
+        </div>
+        <div class="charts-row">
+          <div class="chart-box full"><div class="chart-title">Orders by Ship Mode</div><div id="shipChart" class="chart"></div></div>
+        </div>
+      </div>
+
+      <!-- TOP CUSTOMERS -->
+      <div class="section" id="sec-customers">
+        <div class="section-header">
+          <div class="section-title">🧑 Top 10 Customers by Sales</div>
+          <p class="section-note">Sean Miller leads with over $25K in total purchases.</p>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table customers-table">
+            <thead><tr><th>#</th><th>Customer Name</th><th>Total Sales</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>Sean Miller</td><td>$25,043</td></tr>
+              <tr><td>2</td><td>Tamara Chand</td><td>$19,052</td></tr>
+              <tr><td>3</td><td>Raymond Buch</td><td>$15,117</td></tr>
+              <tr><td>4</td><td>Tom Ashbrook</td><td>$14,596</td></tr>
+              <tr><td>5</td><td>Adrian Barton</td><td>$14,474</td></tr>
+              <tr><td>6</td><td>Ken Lonsdale</td><td>$14,175</td></tr>
+              <tr><td>7</td><td>Sanjit Chand</td><td>$14,142</td></tr>
+              <tr><td>8</td><td>Hunter Lopez</td><td>$12,873</td></tr>
+              <tr><td>9</td><td>Sanjit Engle</td><td>$12,209</td></tr>
+              <tr><td>10</td><td>Christopher Conant</td><td>$12,129</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- KEY INSIGHTS -->
+      <div class="section" id="sec-insights">
+        <div class="section-header">
+          <div class="section-title">💡 Key Insights &amp; Recommendations</div>
+          <p class="section-note">Data-driven actions to improve profitability and growth.</p>
+        </div>
+        <div class="insight-box">
+          <div class="insight-title">What the data tells us</div>
+          <ul class="insight-list">
+            <li>Sales grew <span class="gain">51%</span> from 2014 ($484K) to 2017 ($733K) — strong upward trajectory.</li>
+            <li>Profit margin is thin at <strong>12.47%</strong> — cost management is critical.</li>
+            <li>Technology is the most profitable category (<span class="gain">$145K profit</span>); Furniture barely breaks even ($18K on $742K in sales).</li>
+            <li><strong>Tables</strong> sub-category is losing <span class="loss">$17,725</span> — review pricing strategy or consider discontinuing.</li>
+            <li>Discounts above <strong>40%</strong> consistently generate <span class="loss">losses</span> — discount policy needs urgent revision.</li>
+            <li>West region leads in sales (<span class="gain">$725K</span>); South lags at $392K — potential growth opportunity.</li>
+            <li>59% of orders use Standard Class shipping — most customers are cost-sensitive on delivery.</li>
+            <li>Consumer segment drives <span class="gain">50.5%</span> of total sales — B2C is the core business.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer">Made with IBM Bob &nbsp;|&nbsp; Data: Sample - Superstore.csv</div>
+    </main>
+
+    <!-- RIGHT: CONTROLS & CONTEXT -->
+    <aside class="panel-right">
+
+      <!-- ── STUDENT DETAILS ─────────────────────────────────── -->
+      <div class="ctrl-section-label">Student Details</div>
+      <div class="ctrl-card">
+        <div class="ctrl-card-title">👤 About Me</div>
+        <div class="ctrl-stat"><span class="ctrl-stat-label">Name</span><span class="ctrl-stat-value a">Savin Monteiro</span></div>
+        <div class="ctrl-stat"><span class="ctrl-stat-label">Roll No.</span><span class="ctrl-stat-value">26250189</span></div>
+        <div class="ctrl-stat"><span class="ctrl-stat-label">Branch</span><span class="ctrl-stat-value">MCA</span></div>
+        <div class="ctrl-stat"><span class="ctrl-stat-label">Year</span><span class="ctrl-stat-value">1st Year</span></div>
+        <div class="ctrl-stat"><span class="ctrl-stat-label">College</span><span class="ctrl-stat-value">St. Aloysius</span></div>
+        <div class="ctrl-stat"><span class="ctrl-stat-label">Date</span><span class="ctrl-stat-value">19/12/2026</span></div>
+      </div>
+
+      <div class="nav-divider"></div>
+
+      <!-- ── PROJECT DETAILS ────────────────────────────────── -->
+      <div class="ctrl-section-label">Project Details</div>
+      <div class="ctrl-card">
+        <div class="ctrl-card-title">📊 Project Info</div>
+        <div class="ctrl-stat" style="flex-direction:column;align-items:flex-start;gap:3px;">
+          <span class="ctrl-stat-label">Title</span>
+          <span class="ctrl-stat-value a" style="font-size:11px;line-height:1.45;white-space:normal;">Superstore: Where is the company losing money?</span>
+        </div>
+      </div>
+
+      <div class="ctrl-card">
+        <div class="ctrl-card-title">📝 Description</div>
+        <p style="font-size:11.5px;color:var(--muted);line-height:1.6;margin:0;">
+          An end-to-end exploratory data analysis of the Sample Superstore dataset to uncover where the business is losing profit — across sub-categories, regions, discount bands, and customer segments — and to surface actionable recommendations for management.
+        </p>
+      </div>
+
+      <div class="ctrl-card">
+        <div class="ctrl-card-title">🗄 Data Source</div>
+        <div class="ctrl-stat"><span class="ctrl-stat-label">Source</span><span class="ctrl-stat-value">Kaggle</span></div>
+        <div class="ctrl-stat" style="flex-direction:column;align-items:flex-start;gap:3px;padding-top:6px;">
+          <span class="ctrl-stat-label">Link</span>
+          <a href="https://www.kaggle.com/datasets/vivek468/superstore-dataset-final"
+             target="_blank"
+             style="font-size:10.5px;color:var(--accent);word-break:break-all;line-height:1.45;text-decoration:none;">
+            kaggle.com/vivek468/<br>superstore-dataset-final
+          </a>
+        </div>
+      </div>
+
+    </aside>
+
+  </div><!-- /panels -->
+</div><!-- /app -->
+
+<script>
+// ── THEME TOGGLE ──────────────────────────────────────────────────────────────
+(function () {
+  var html  = document.documentElement;
+  var btn   = document.getElementById('themeToggle');
+  var icon  = document.getElementById('themeIcon');
+  var label = document.getElementById('themeLabel');
+  function applyTheme(t) {
+    html.setAttribute('data-theme', t);
+    icon.textContent  = t === 'dark' ? '☀️' : '🌙';
+    label.textContent = t === 'dark' ? 'Light Mode' : 'Dark Mode';
+    try { localStorage.setItem('ss-theme', t); } catch(e) {}
+  }
+  var saved = 'dark';
+  try { saved = localStorage.getItem('ss-theme') || 'dark'; } catch(e) {}
+  applyTheme(saved);
+  btn.addEventListener('click', function () {
+    var cur = html.getAttribute('data-theme');
+    applyTheme(cur === 'dark' ? 'light' : 'dark');
+    renderCharts();
+    renderDistCharts();
+    renderCorrCharts();
+    renderDiscBandCharts();
+  });
+})();
+
+// ── NAV SCROLL SPY ────────────────────────────────────────────────────────────
+(function () {
+  var navItems = document.querySelectorAll('.nav-item[data-target]');
+  var main     = document.getElementById('mainContent');
+
+  navItems.forEach(function (item) {
+    item.addEventListener('click', function () {
+      var target = document.getElementById(item.dataset.target);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
+  main.addEventListener('scroll', function () {
+    var scrollTop = main.scrollTop + 60;
+    var active = null;
+    navItems.forEach(function (item) {
+      var sec = document.getElementById(item.dataset.target);
+      if (sec && sec.offsetTop <= scrollTop) active = item;
+    });
+    navItems.forEach(function (item) { item.classList.remove('active'); });
+    if (active) active.classList.add('active');
+  });
+})();
+
+// ── DATA ──────────────────────────────────────────────────────────────────────
+var monthly_labels = ["2014-01","2014-02","2014-03","2014-04","2014-05","2014-06","2014-07","2014-08","2014-09","2014-10","2014-11","2014-12","2015-01","2015-02","2015-03","2015-04","2015-05","2015-06","2015-07","2015-08","2015-09","2015-10","2015-11","2015-12","2016-01","2016-02","2016-03","2016-04","2016-05","2016-06","2016-07","2016-08","2016-09","2016-10","2016-11","2016-12","2017-01","2017-02","2017-03","2017-04","2017-05","2017-06","2017-07","2017-08","2017-09","2017-10","2017-11","2017-12"];
+var monthly_sales  = [14236.9,4519.89,55691.01,28295.34,23648.29,34595.13,33946.39,27909.47,81777.35,31453.39,78628.72,69545.62,18174.08,11951.41,38726.25,34195.21,30131.69,24797.29,28765.32,36898.33,64595.92,31404.92,75972.56,74919.52,18542.49,22978.82,51715.88,38750.04,56987.73,40344.53,39261.96,31115.37,73410.02,59687.74,79411.97,96999.04,43971.37,20301.13,58872.35,36521.54,44261.11,52981.73,45264.42,63120.89,87866.65,77776.92,118447.82,83829.32];
+var scatterData    = [[0.2,21.14],[0.2,11.46],[0.0,17.16],[0.3,-15.15],[0.2,-6.42],[0.2,8.67],[0.4,-73.71],[0.0,8.69],[0.7,-15.08],[0.2,17.91],[0.8,-17.29],[0.0,31.54],[0.0,1.46],[0.2,-75.6],[0.0,89.31],[0.2,13.7],[0.0,27.88],[0.0,2.55],[0.7,-3.33],[0.8,-22.51],[0.2,-182.64],[0.2,8.73],[0.0,42.13],[0.0,2.94],[0.0,10.39],[0.2,2.1],[0.0,28.86],[0.2,9.19],[0.0,7.98],[0.0,86.39],[0.0,75.68],[0.7,-35.88],[0.0,43.19],[0.0,1.56],[0.2,1.68],[0.0,4.49],[0.2,123.47],[0.2,-13.74],[0.0,6.17],[0.0,10.39],[0.0,8.19],[0.2,-1.95],[0.0,2.55],[0.2,5.14],[0.0,3.46],[0.4,-16.03],[0.0,4.9],[0.0,27.84],[0.2,0.8],[0.0,13.08],[0.0,6.67],[0.0,16.42],[0.0,1.63],[0.0,0.37],[0.2,-9.1],[0.0,16.74],[0.0,9.4],[0.2,13.83],[0.0,10.44],[0.2,16.44],[0.4,-23.07],[0.2,42.58],[0.0,8.6],[0.2,20.93],[0.0,2.1],[0.2,5.5],[0.0,0.46],[0.2,19.76],[0.0,13.0],[0.2,0.95],[0.0,45.52],[0.2,47.91],[0.0,53.26],[0.0,7.33],[0.2,3.78],[0.0,2.98],[0.2,13.01],[0.0,56.85],[0.2,0.26],[0.0,21.74],[0.0,4.04],[0.2,13.04],[0.0,47.42],[0.2,8.09],[0.2,-2.78],[0.0,38.76],[0.0,2.46],[0.2,5.68],[0.0,13.07],[0.0,2.02],[0.2,-0.42],[0.2,0.42],[0.2,27.06],[0.0,21.59],[0.2,17.73],[0.0,9.74],[0.0,55.91],[0.0,23.52],[0.0,76.73],[0.0,1.63]];
+
+// ── CHART HELPERS ─────────────────────────────────────────────────────────────
+var chartInstances = {};
+function gs(p) { return getComputedStyle(document.documentElement).getPropertyValue(p).trim(); }
+function palette() {
+  return { bg: 'transparent', grid: gs('--chart-grid'), text: gs('--chart-text'), axis: gs('--chart-axis'),
+           accent: gs('--accent'), green: gs('--green'), red: gs('--red'), amber: gs('--amber'), purple: gs('--purple') };
+}
+function bAxis(p) {
+  return { axisLine:{lineStyle:{color:p.axis}}, axisTick:{lineStyle:{color:p.axis}},
+           axisLabel:{color:p.text}, splitLine:{lineStyle:{color:p.grid}} };
+}
+function bLegend(p) { return { textStyle:{color:p.text} }; }
+function bTip(p) {
+  return { backgroundColor: document.documentElement.getAttribute('data-theme')==='dark'?'#1e293b':'#fff',
+           borderColor:p.grid, textStyle:{color:p.text,fontSize:12} };
+}
+function fmtK(v) { return '$'+Math.round(v/1000)+'K'; }
+function iChart(id) {
+  if (chartInstances[id]) chartInstances[id].dispose();
+  chartInstances[id] = echarts.init(document.getElementById(id));
+  return chartInstances[id];
+}
+
+// ── RENDER ALL CHARTS ─────────────────────────────────────────────────────────
+function renderCharts() {
+  var p = palette();
+
+  iChart('monthlyChart').setOption({
+    backgroundColor:p.bg, tooltip:{...bTip(p),trigger:'axis',valueFormatter:v=>'$'+v.toLocaleString()},
+    grid:{left:'3%',right:'2%',bottom:'15%',containLabel:true},
+    xAxis:{...bAxis(p),type:'category',data:monthly_labels,axisLabel:{rotate:45,fontSize:10,color:p.text}},
+    yAxis:{...bAxis(p),type:'value',axisLabel:{formatter:fmtK,color:p.text}},
+    series:[{name:'Sales',type:'line',data:monthly_sales,smooth:true,
+      areaStyle:{color:p.accent,opacity:.08},lineStyle:{color:p.accent,width:2},itemStyle:{color:p.accent}}]
+  });
+
+  iChart('yearlyChart').setOption({
+    backgroundColor:p.bg, tooltip:{...bTip(p),trigger:'axis',valueFormatter:v=>'$'+v.toLocaleString()},
+    legend:{...bLegend(p),data:['Sales','Profit'],top:0},
+    grid:{left:'3%',right:'2%',bottom:'5%',containLabel:true},
+    xAxis:{...bAxis(p),type:'category',data:['2014','2015','2016','2017']},
+    yAxis:{...bAxis(p),type:'value',axisLabel:{formatter:fmtK,color:p.text}},
+    series:[
+      {name:'Sales', type:'bar',data:[484247.5,470532.51,609205.6,733215.26],itemStyle:{color:p.accent}},
+      {name:'Profit',type:'bar',data:[49543.97,61618.6,81795.17,93439.27],  itemStyle:{color:p.green}}]
+  });
+
+  iChart('categoryChart').setOption({
+    backgroundColor:p.bg, tooltip:{...bTip(p),trigger:'axis',valueFormatter:v=>'$'+v.toLocaleString()},
+    legend:{...bLegend(p),data:['Sales','Profit'],top:0},
+    grid:{left:'3%',right:'2%',bottom:'5%',containLabel:true},
+    xAxis:{...bAxis(p),type:'category',data:['Furniture','Office Supplies','Technology']},
+    yAxis:{...bAxis(p),type:'value',axisLabel:{formatter:fmtK,color:p.text}},
+    series:[
+      {name:'Sales', type:'bar',data:[741999.8,719047.03,836154.03],itemStyle:{color:p.accent}},
+      {name:'Profit',type:'bar',data:[18451.27,122490.8,145454.95], itemStyle:{color:p.green}}]
+  });
+
+  iChart('regionChart').setOption({
+    backgroundColor:p.bg, tooltip:{...bTip(p),trigger:'item',formatter:q=>q.name+': $'+q.value.toLocaleString()+' ('+q.percent+'%)'},
+    legend:{...bLegend(p),orient:'vertical',right:0,top:'center'},
+    series:[{name:'Region',type:'pie',radius:['38%','68%'],center:['42%','50%'],
+      data:[{value:725457.82,name:'West',itemStyle:{color:p.accent}},{value:678781.24,name:'East',itemStyle:{color:p.purple}},
+            {value:501239.89,name:'Central',itemStyle:{color:p.amber}},{value:391721.9,name:'South',itemStyle:{color:p.green}}],
+      label:{color:p.text,formatter:'{b}\n{d}%'},emphasis:{itemStyle:{shadowBlur:12,shadowColor:'rgba(0,0,0,.4)'}}}]
+  });
+
+  iChart('segmentPieChart').setOption({
+    backgroundColor:p.bg, tooltip:{...bTip(p),trigger:'item',formatter:q=>q.name+': $'+q.value.toLocaleString()+' ('+q.percent+'%)'},
+    legend:{...bLegend(p),orient:'vertical',right:0,top:'center'},
+    series:[{name:'Segment',type:'pie',radius:['38%','68%'],center:['42%','50%'],
+      data:[{value:1161401.34,name:'Consumer',itemStyle:{color:p.accent}},{value:706146.37,name:'Corporate',itemStyle:{color:p.purple}},
+            {value:429653.15,name:'Home Office',itemStyle:{color:p.amber}}],
+      label:{color:p.text,formatter:'{b}\n{d}%'}}]
+  });
+
+  iChart('segmentProfitChart').setOption({
+    backgroundColor:p.bg, tooltip:{...bTip(p),trigger:'axis',valueFormatter:v=>'$'+v.toLocaleString()},
+    grid:{left:'3%',right:'2%',bottom:'5%',containLabel:true},
+    xAxis:{...bAxis(p),type:'category',data:['Consumer','Corporate','Home Office']},
+    yAxis:{...bAxis(p),type:'value',axisLabel:{formatter:fmtK,color:p.text}},
+    series:[{name:'Profit',type:'bar',data:[134119.21,91979.13,60298.68],
+      itemStyle:{color:q=>[p.accent,p.purple,p.amber][q.dataIndex]}}]
+  });
+
+  iChart('top10Chart').setOption({
+    backgroundColor:p.bg, tooltip:{...bTip(p),trigger:'axis',valueFormatter:v=>'$'+v.toLocaleString()},
+    grid:{left:'5%',right:'10%',top:'3%',bottom:'3%',containLabel:true},
+    xAxis:{...bAxis(p),type:'value',axisLabel:{formatter:fmtK,color:p.text}},
+    yAxis:{...bAxis(p),type:'category',data:['Envelopes','Furnishings','Appliances','Storage','Chairs','Binders','Paper','Accessories','Phones','Copiers'],axisLabel:{color:p.text}},
+    series:[{type:'bar',data:[6964.18,13059.14,18138.01,21278.83,26590.17,30221.76,34053.57,41936.64,44515.73,55617.82],
+      itemStyle:{color:p.accent},label:{show:true,position:'right',color:p.text,formatter:q=>'$'+q.value.toLocaleString()}}]
+  });
+
+  iChart('bottom5Chart').setOption({
+    backgroundColor:p.bg, tooltip:{...bTip(p),trigger:'axis',valueFormatter:v=>'$'+v.toLocaleString()},
+    grid:{left:'5%',right:'10%',top:'3%',bottom:'3%',containLabel:true},
+    xAxis:{...bAxis(p),type:'value',axisLabel:{formatter:v=>'$'+Math.round(v),color:p.text}},
+    yAxis:{...bAxis(p),type:'category',data:['Tables','Bookcases','Supplies','Fasteners','Machines'],axisLabel:{color:p.text}},
+    series:[{type:'bar',data:[-17725.48,-3472.56,-1189.1,949.52,3384.76],
+      itemStyle:{color:q=>q.value<0?p.red:p.green},
+      label:{show:true,position:q=>q.value<0?'left':'right',color:p.text,formatter:q=>'$'+q.value.toLocaleString()}}]
+  });
+
+  iChart('scatterChart').setOption({
+    backgroundColor:p.bg, tooltip:{...bTip(p),formatter:q=>'Discount: '+(q.data[0]*100)+'%<br/>Profit: $'+q.data[1]},
+    grid:{left:'4%',right:'2%',bottom:'5%',containLabel:true},
+    xAxis:{...bAxis(p),type:'value',name:'Discount',nameTextStyle:{color:p.axis},axisLabel:{formatter:v=>(v*100)+'%',color:p.text},nameLocation:'middle',nameGap:28},
+    yAxis:{...bAxis(p),type:'value',name:'Profit ($)',nameTextStyle:{color:p.axis},axisLabel:{color:p.text},nameLocation:'middle',nameGap:55},
+    series:[{type:'scatter',data:scatterData,symbolSize:5,itemStyle:{color:q=>q.data[1]<0?p.red:p.accent,opacity:.65}}]
+  });
+
+  iChart('shipChart').setOption({
+    backgroundColor:p.bg, tooltip:{...bTip(p),trigger:'item',formatter:q=>q.name+': '+q.value.toLocaleString()+' orders ('+q.percent+'%)'},
+    legend:{...bLegend(p),orient:'vertical',right:0,top:'center'},
+    series:[{name:'Ship Mode',type:'pie',radius:'60%',center:['42%','50%'],
+      data:[{value:5968,name:'Standard Class',itemStyle:{color:p.accent}},{value:1945,name:'Second Class',itemStyle:{color:p.purple}},
+            {value:1538,name:'First Class',itemStyle:{color:p.amber}},{value:543,name:'Same Day',itemStyle:{color:p.green}}],
+      label:{color:p.text,formatter:'{b}\n{d}%'},emphasis:{itemStyle:{shadowBlur:12,shadowColor:'rgba(0,0,0,.4)'}}}]
+  });
+}
+
+// ── DISTRIBUTION CHARTS ───────────────────────────────────────────────────────
+var distData = {
+  Sales: {
+    histLabels: ["0","1132","2264","3396","4528","5660","6793","7925","9057","10189","11321","12453","13585","14718","15850","16982","18114","19246","20379","21511"],
+    histCounts: [9679,153,65,27,13,10,5,8,4,2,3,2,2,2,2,0,2,0,2,1],
+    box: [0.44,17.28,54.49,209.94,498.93],
+    outliers: [499.95,500.19,501.24,503.43,505.28,506.36,509.1,511.36,512.26,513.17,520.47,520.47,522.44,523.41,523.74,528.0,529.72,533.05,533.49,537.6,540.8,541.44,542.56,544.19,547.78,548.6,549.88,552.0,556.1,558.4,558.84,560.32,560.84,562.99,565.22,566.98,572.0,572.3,573.0,574.72,574.73,575.78,575.78,576.0,578.5,579.47,581.9,586.26,586.44,589.76,591.72,595.52,596.8,597.76,600.0,600.0,601.6,602.14,602.46,604.46,606.0,606.0,607.68,607.68,610.0,610.56,614.44,616.0,617.3,618.19,620.0,621.6,623.5,624.0,625.44,625.65,628.0,628.26,630.84,632.0,633.52,635.76,637.8,639.86,640.0,641.84,641.86,642.52,643.0,643.84,644.0,644.84,646.56,647.42,648.0,650.46,651.11,655.46,660.0,661.0]
+  },
+  Quantity: {
+    histLabels: ["1","2","3","4","5","6","7","8","9","10","11","12","13","14"],
+    histCounts: [1448,1839,1766,1452,1225,760,517,324,293,170,0,0,0,0],
+    box: [1.0,2.0,3.0,5.0,9.5],
+    outliers: [10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,12,12,12,12,12,12,12,12,12,13,13,13,13,13,13,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14]
+  },
+  Discount: {
+    histLabels: ["0%","5%","10%","15%","20%","25%","30%","35%","40%","45%","50%","55%","60%","65%","70%","75%","80%"],
+    histCounts: [4578,0,30,0,2938,0,0,0,565,0,856,0,0,0,0,0,27],
+    box: [0.0,0.0,0.2,0.2,0.5],
+    outliers: [0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.6,0.6,0.6,0.6,0.6,0.6,0.6,0.6,0.6,0.6,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8]
+  },
+  Profit: {
+    histLabels: ["-6600","-5850","-5100","-4350","-3600","-2850","-2100","-1350","-600","150","900","1650","2400","3150","3900","4650","5400","6150","6900","7650"],
+    histCounts: [1,2,4,5,8,16,27,120,9325,329,61,30,22,13,10,8,5,4,2,2],
+    box: [-39.72,1.73,8.67,29.36,70.81],
+    outliers_lo: [-6599.98,-4729.9,-3474.51,-3453.0,-2894.5,-2871.98,-2779.75,-2769.98,-2771.65,-1861.65],
+    outliers_hi: [71.5,72.0,72.37,73.0,73.26,74.0,75.0,75.52,76.5,77.0]
+  }
+};
+
+function renderDistCharts() {
+  var p = palette();
+
+  function histOption(labels, counts, color, xFmt) {
+    return {
+      backgroundColor: p.bg,
+      tooltip: { ...bTip(p), trigger: 'axis', axisPointer: { type: 'shadow' },
+        formatter: function(params) { return (xFmt ? xFmt(params[0].name) : params[0].name) + '<br/>Count: <b>' + params[0].value + '</b>'; }
+      },
+      grid: { left: '3%', right: '3%', bottom: '8%', top: '5%', containLabel: true },
+      xAxis: { ...bAxis(p), type: 'category', data: labels, axisLabel: { rotate: 30, fontSize: 10, color: p.text } },
+      yAxis: { ...bAxis(p), type: 'value', name: 'Count', nameTextStyle: { color: p.axis }, axisLabel: { color: p.text } },
+      series: [{ type: 'bar', data: counts, barMaxWidth: 40,
+        itemStyle: { color: color, borderRadius: [3,3,0,0] },
+        emphasis: { itemStyle: { color: p.accent } }
+      }]
+    };
+  }
+
+  function boxOption(boxData, outliersHi, outliersLo, color, label) {
+    var allOutliers = [];
+    if (outliersHi) outliersHi.slice(0,80).forEach(function(v){ allOutliers.push([0, v]); });
+    if (outliersLo) outliersLo.slice(0,80).forEach(function(v){ allOutliers.push([0, v]); });
+    return {
+      backgroundColor: p.bg,
+      tooltip: { ...bTip(p), trigger: 'item',
+        formatter: function(params) {
+          if (params.seriesIndex === 0) {
+            return label + '<br/>Min Whisker: ' + params.data[1] + '<br/>Q1: ' + params.data[2] +
+                   '<br/>Median: ' + params.data[3] + '<br/>Q3: ' + params.data[4] + '<br/>Max Whisker: ' + params.data[5];
+          }
+          return 'Outlier: ' + params.data[1];
+        }
+      },
+      grid: { left: '5%', right: '5%', bottom: '5%', top: '8%', containLabel: true },
+      xAxis: { ...bAxis(p), type: 'category', data: [label], axisLabel: { color: p.text } },
+      yAxis: { ...bAxis(p), type: 'value', axisLabel: { color: p.text }, splitLine: { lineStyle: { color: p.grid } } },
+      series: [
+        { type: 'boxplot', data: [boxData], itemStyle: { color: color, borderColor: color, borderWidth: 2 },
+          boxWidth: ['35%','55%'] },
+        { type: 'scatter', data: allOutliers, symbolSize: 4,
+          itemStyle: { color: p.red, opacity: 0.5 } }
+      ]
+    };
+  }
+
+  iChart('distHistSales').setOption(histOption(distData.Sales.histLabels, distData.Sales.histCounts, p.accent));
+  iChart('distBoxSales').setOption(boxOption(distData.Sales.box, distData.Sales.outliers, null, p.accent, 'Sales ($)'));
+
+  iChart('distHistQty').setOption(histOption(distData.Quantity.histLabels, distData.Quantity.histCounts, p.purple));
+  iChart('distBoxQty').setOption(boxOption(distData.Quantity.box, distData.Quantity.outliers, null, p.purple, 'Quantity'));
+
+  iChart('distHistDisc').setOption(histOption(distData.Discount.histLabels, distData.Discount.histCounts, p.amber));
+  iChart('distBoxDisc').setOption(boxOption(distData.Discount.box, distData.Discount.outliers, null, p.amber, 'Discount'));
+
+  iChart('distHistProfit').setOption(histOption(distData.Profit.histLabels, distData.Profit.histCounts, p.green));
+  iChart('distBoxProfit').setOption(boxOption(distData.Profit.box, distData.Profit.outliers_hi, distData.Profit.outliers_lo, p.green, 'Profit ($)'));
+}
+
+// ── CORRELATION CHARTS ────────────────────────────────────────────────────────
+var corrScatterDisc  = [[0.2,21.14],[0.2,11.46],[0.0,17.16],[0.3,-15.15],[0.2,-6.42],[0.2,8.67],[0.4,-73.71],[0.0,8.69],[0.7,-15.08],[0.2,17.91],[0.8,-17.29],[0.0,31.54],[0.0,1.46],[0.2,-75.6],[0.0,89.31],[0.2,13.7],[0.0,27.88],[0.0,2.55],[0.7,-3.33],[0.8,-22.51],[0.2,-182.64],[0.2,8.73],[0.0,42.13],[0.0,2.94],[0.0,10.39],[0.2,2.1],[0.0,28.86],[0.2,9.19],[0.0,7.98],[0.0,86.39],[0.0,75.68],[0.7,-35.88],[0.0,43.19],[0.0,1.56],[0.2,1.68],[0.0,4.49],[0.2,123.47],[0.2,-13.74],[0.0,6.17],[0.0,10.39],[0.0,8.19],[0.2,-1.95],[0.0,2.55],[0.2,5.14],[0.0,3.46],[0.4,-16.03],[0.0,4.9],[0.0,27.84],[0.2,0.8],[0.0,13.08],[0.0,6.67],[0.0,16.42],[0.0,1.63],[0.0,0.37],[0.2,-9.1],[0.0,16.74],[0.0,9.4],[0.2,13.83],[0.0,10.44],[0.2,16.44],[0.4,-23.07],[0.2,42.58],[0.0,8.6],[0.2,20.93],[0.0,2.1],[0.2,5.5],[0.0,0.46],[0.2,19.76],[0.0,13.0],[0.2,0.95],[0.0,45.52],[0.2,47.91],[0.0,53.26],[0.0,7.33],[0.2,3.78],[0.0,2.98],[0.2,13.01],[0.0,56.85],[0.2,0.26],[0.0,21.74],[0.0,4.04],[0.2,13.04],[0.0,47.42],[0.2,8.09],[0.2,-2.78],[0.0,38.76],[0.0,2.46],[0.2,5.68],[0.0,13.07],[0.0,2.02],[0.2,-0.42],[0.2,0.42],[0.2,27.06],[0.0,21.59],[0.2,17.73],[0.0,9.74],[0.0,55.91],[0.0,23.52],[0.0,76.73],[0.0,1.63]];
+var corrScatterSales = [[261.96,41.91],[731.94,219.58],[14.62,6.87],[957.58,-383.03],[22.37,2.52],[48.86,14.17],[7.28,1.97],[907.15,90.72],[18.5,5.78],[114.9,34.47],[1706.18,85.31],[3083.43,41.91],[21.37,-4.27],[10.98,2.52],[59.44,15.55],[8.56,1.14],[2.08,0.56],[19.54,-15.14],[876.48,-17.53],[2.46,0.93],[9.0,-1.47],[108.3,16.25],[9.89,1.26],[4.98,-0.5],[14.46,4.34],[5.84,-0.4],[9.34,1.26],[30.56,-4.9],[23.5,-5.64],[1044.63,352.56],[59.1,18.56],[61.6,13.6],[8.63,1.03],[90.57,25.36],[6.42,-0.26],[9.48,3.13],[11.78,3.19],[6.65,-0.27],[5.98,1.14],[21.99,6.6],[8.74,1.14],[9.56,-5.02],[164.25,-3.52],[407.98,-54.41],[134.0,46.9],[11.78,2.95],[26.52,7.96],[9.44,2.26],[10.95,3.28],[1706.18,85.31],[48.07,-5.76],[8.63,-0.86],[7.56,1.82],[11.78,3.54],[8.74,2.1],[108.3,21.66],[12.0,-2.4],[11.9,2.38],[24.9,-7.47],[10.82,-1.08],[163.84,32.77],[46.26,7.4],[8.74,2.1],[34.65,-6.93],[5.84,-0.47],[21.75,-2.61],[34.0,5.1],[25.5,-5.1],[15.84,1.9],[5.78,1.73],[34.44,10.33],[46.56,13.97],[3.9,1.17],[23.0,6.9],[5.78,1.73],[33.18,2.98],[63.95,19.18],[42.1,10.52],[44.1,13.23],[9.88,2.77],[10.95,3.28],[16.0,4.8],[8.64,2.59],[13.5,4.05],[37.5,9.0],[9.47,2.84],[12.95,3.89],[12.56,3.77],[9.47,2.84],[9.88,2.77],[10.84,-3.25],[33.17,-3.98],[17.46,5.24],[19.6,5.88],[15.37,4.61],[11.5,3.45],[19.6,5.88],[4.78,1.43],[12.56,3.77],[13.56,4.07]];
+
+function renderCorrCharts() {
+  var p = palette();
+  var cols = ['Sales','Quantity','Discount','Profit'];
+  var matrix = [
+    [1.0,   0.201, -0.028, 0.479],
+    [0.201, 1.0,    0.009, 0.066],
+    [-0.028, 0.009, 1.0,  -0.219],
+    [0.479,  0.066,-0.219, 1.0  ]
+  ];
+
+  // ── HEATMAP ─────────────────────────────────────────────────────────────
+  var heatData = [];
+  for (var i = 0; i < 4; i++) {
+    for (var j = 0; j < 4; j++) {
+      heatData.push([j, i, matrix[i][j]]);
+    }
+  }
+  iChart('corrHeatmap').setOption({
+    backgroundColor: p.bg,
+    tooltip: { ...bTip(p), formatter: function(params) {
+      return cols[params.data[1]] + ' vs ' + cols[params.data[0]] + '<br/><b>r = ' + params.data[2] + '</b>';
+    }},
+    grid: { left: '10%', right: '8%', bottom: '10%', top: '5%', containLabel: true },
+    xAxis: { type: 'category', data: cols, axisLabel: { color: p.text, fontSize: 11 }, axisLine: { lineStyle: { color: p.axis } }, splitLine: { show: false } },
+    yAxis: { type: 'category', data: cols, axisLabel: { color: p.text, fontSize: 11 }, axisLine: { lineStyle: { color: p.axis } }, splitLine: { show: false } },
+    visualMap: {
+      min: -1, max: 1,
+      calculable: true, orient: 'horizontal', left: 'center', bottom: '0%',
+      textStyle: { color: p.text, fontSize: 10 },
+      inRange: { color: [p.red, '#334155', p.green] }
+    },
+    series: [{
+      type: 'heatmap', data: heatData,
+      label: { show: true, formatter: function(p2) { return p2.data[2].toFixed(2); }, color: '#fff', fontSize: 12, fontWeight: 700 },
+      emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,.5)' } }
+    }]
+  });
+
+  // ── SCATTER: Discount vs Profit ──────────────────────────────────────────
+  iChart('corrScatterDiscProfit').setOption({
+    backgroundColor: p.bg,
+    tooltip: { ...bTip(p), formatter: function(params) {
+      return 'Discount: ' + (params.data[0]*100).toFixed(0) + '%<br/>Profit: $' + params.data[1];
+    }},
+    grid: { left: '5%', right: '3%', bottom: '8%', top: '5%', containLabel: true },
+    xAxis: { ...bAxis(p), type: 'value', name: 'Discount', nameTextStyle: { color: p.axis },
+      axisLabel: { formatter: function(v){ return (v*100)+'%'; }, color: p.text }, nameLocation: 'middle', nameGap: 28 },
+    yAxis: { ...bAxis(p), type: 'value', name: 'Profit ($)', nameTextStyle: { color: p.axis },
+      axisLabel: { color: p.text }, nameLocation: 'middle', nameGap: 55 },
+    series: [{ type: 'scatter', data: corrScatterDisc, symbolSize: 5,
+      itemStyle: { color: function(pt) { return pt.data[1] < 0 ? p.red : p.accent; }, opacity: 0.65 } }]
+  });
+
+  // ── SCATTER: Sales vs Profit ─────────────────────────────────────────────
+  iChart('corrScatterSalesProfit').setOption({
+    backgroundColor: p.bg,
+    tooltip: { ...bTip(p), formatter: function(params) {
+      return 'Sales: $' + params.data[0] + '<br/>Profit: $' + params.data[1];
+    }},
+    grid: { left: '5%', right: '3%', bottom: '8%', top: '5%', containLabel: true },
+    xAxis: { ...bAxis(p), type: 'value', name: 'Sales ($)', nameTextStyle: { color: p.axis },
+      axisLabel: { formatter: function(v){ return '$'+v; }, color: p.text }, nameLocation: 'middle', nameGap: 28 },
+    yAxis: { ...bAxis(p), type: 'value', name: 'Profit ($)', nameTextStyle: { color: p.axis },
+      axisLabel: { color: p.text }, nameLocation: 'middle', nameGap: 55 },
+    series: [{ type: 'scatter', data: corrScatterSales, symbolSize: 5,
+      itemStyle: { color: function(pt) { return pt.data[1] < 0 ? p.red : p.green; }, opacity: 0.65 } }]
+  });
+
+  // ── BAR: Discount bins vs Avg Profit ────────────────────────────────────
+  var discLabels  = ['0%','1-10%','11-20%','21-30%','31-40%','41-50%','>50%'];
+  var discProfits = [66.9, 96.06, 24.74, -45.68, -109.22, -298.7, -89.44];
+  iChart('corrDiscBars').setOption({
+    backgroundColor: p.bg,
+    tooltip: { ...bTip(p), trigger: 'axis', valueFormatter: function(v){ return '$'+v; } },
+    grid: { left: '5%', right: '3%', bottom: '8%', top: '5%', containLabel: true },
+    xAxis: { ...bAxis(p), type: 'category', data: discLabels, axisLabel: { color: p.text } },
+    yAxis: { ...bAxis(p), type: 'value', name: 'Avg Profit ($)', nameTextStyle: { color: p.axis }, axisLabel: { color: p.text } },
+    series: [{ type: 'bar', data: discProfits, barMaxWidth: 60,
+      itemStyle: { color: function(pt) { return pt.data < 0 ? p.red : p.green; }, borderRadius: [4,4,0,0] },
+      label: { show: true, position: function(pt) { return pt.data < 0 ? 'bottom' : 'top'; },
+        formatter: function(pt) { return '$'+pt.data; }, color: p.text, fontSize: 11 }
+    }],
+    markLine: { data: [{ type: 'average', name: 'Zero', yAxis: 0, lineStyle: { color: p.muted, type: 'dashed' } }] }
+  });
+
+  // ── BAR: Sales bins vs Avg Profit ───────────────────────────────────────
+  var salesLabels  = ['$0-50','$50-100','$100-200','$200-500','$500-1K','$1K-5K','$5K+'];
+  var salesProfits = [3.71, 11.15, 21.96, 28.2, 57.75, 222.59, 2475.33];
+  iChart('corrSalesBars').setOption({
+    backgroundColor: p.bg,
+    tooltip: { ...bTip(p), trigger: 'axis', valueFormatter: function(v){ return '$'+v; } },
+    grid: { left: '5%', right: '3%', bottom: '8%', top: '5%', containLabel: true },
+    xAxis: { ...bAxis(p), type: 'category', data: salesLabels, axisLabel: { color: p.text } },
+    yAxis: { ...bAxis(p), type: 'value', name: 'Avg Profit ($)', nameTextStyle: { color: p.axis },
+      axisLabel: { formatter: function(v){ return '$'+v; }, color: p.text } },
+    series: [{ type: 'bar', data: salesProfits, barMaxWidth: 60,
+      itemStyle: { color: p.accent, borderRadius: [4,4,0,0] },
+      label: { show: true, position: 'top', formatter: function(pt) { return '$'+pt.data; }, color: p.text, fontSize: 11 }
+    }]
+  });
+
+  // ── BAR: Category vs Avg Profit ─────────────────────────────────────────
+  iChart('corrCatBars').setOption({
+    backgroundColor: p.bg,
+    tooltip: { ...bTip(p), trigger: 'axis', valueFormatter: function(v){ return '$'+v; } },
+    grid: { left: '5%', right: '3%', bottom: '8%', top: '5%', containLabel: true },
+    xAxis: { ...bAxis(p), type: 'category', data: ['Furniture','Office Supplies','Technology'], axisLabel: { color: p.text } },
+    yAxis: { ...bAxis(p), type: 'value', name: 'Avg Profit ($)', nameTextStyle: { color: p.axis }, axisLabel: { color: p.text } },
+    series: [{ type: 'bar', data: [2.52, 17.04, 54.76], barMaxWidth: 60,
+      itemStyle: { color: function(pt) { return [p.amber, p.purple, p.accent][pt.dataIndex]; }, borderRadius: [4,4,0,0] },
+      label: { show: true, position: 'top', formatter: function(pt) { return '$'+pt.data; }, color: p.text, fontSize: 11 }
+    }]
+  });
+
+  // ── BAR: Region vs Avg Profit ───────────────────────────────────────────
+  iChart('corrRegionBars').setOption({
+    backgroundColor: p.bg,
+    tooltip: { ...bTip(p), trigger: 'axis', valueFormatter: function(v){ return '$'+v; } },
+    grid: { left: '5%', right: '3%', bottom: '8%', top: '5%', containLabel: true },
+    xAxis: { ...bAxis(p), type: 'category', data: ['Central','East','South','West'], axisLabel: { color: p.text } },
+    yAxis: { ...bAxis(p), type: 'value', name: 'Avg Profit ($)', nameTextStyle: { color: p.axis }, axisLabel: { color: p.text } },
+    series: [{ type: 'bar', data: [21.98, 31.01, 25.07, 33.68], barMaxWidth: 60,
+      itemStyle: { color: function(pt) { return [p.amber, p.accent, p.purple, p.green][pt.dataIndex]; }, borderRadius: [4,4,0,0] },
+      label: { show: true, position: 'top', formatter: function(pt) { return '$'+pt.data; }, color: p.text, fontSize: 11 }
+    }]
+  });
+}
+
+// ── DISCOUNT BAND CHARTS ──────────────────────────────────────────────────────
+var discBandData = {
+  labels:     ['0%',    '1-10%', '11-20%', '21-30%', '31-40%', '41-50%', '51-60%', '61-70%', '71-80%'],
+  counts:     [4798,    94,      3709,     227,       233,       77,       138,       418,       300],
+  avgProfit:  [66.90,   96.06,   24.74,   -45.68,   -109.22,  -298.70,   -43.08,   -95.87,  -101.80],
+  margin:     [29.51,   16.61,   11.58,   -10.05,   -19.44,   -35.71,   -89.46,   -98.66, -180.03],
+  profitOrds: [4798,    90,      3190,     20,        26,        0,         0,         0,         0],
+  lossOrds:   [0,        4,       519,     207,       207,       77,       138,       418,       300]
+};
+
+function renderDiscBandCharts() {
+  var p = palette();
+  var db = discBandData;
+
+  // ── Chart 1: dual-axis bar (avg profit) + line (margin %) ──────────────────
+  var barColors = db.avgProfit.map(function(v){ return v >= 0 ? p.green : p.red; });
+  iChart('discBandDual').setOption({
+    backgroundColor: p.bg,
+    tooltip: {
+      ...bTip(p), trigger: 'axis',
+      formatter: function(params) {
+        var band = params[0].name;
+        var profit = params.find(function(x){ return x.seriesName === 'Avg Profit'; });
+        var margin = params.find(function(x){ return x.seriesName === 'Margin %'; });
+        return '<b>' + band + '</b><br/>' +
+          'Avg Profit: <b style="color:' + (profit && profit.value >= 0 ? p.green : p.red) + '">' +
+          (profit ? '$' + profit.value.toFixed(2) : '—') + '</b><br/>' +
+          'Profit Margin: <b style="color:' + (margin && margin.value >= 0 ? p.green : p.red) + '">' +
+          (margin ? margin.value.toFixed(2) + '%' : '—') + '</b>';
+      }
+    },
+    legend: { ...bLegend(p), top: 4, right: 10 },
+    grid: { left: '4%', right: '5%', bottom: '8%', top: '40px', containLabel: true },
+    xAxis: { ...bAxis(p), type: 'category', data: db.labels, axisLabel: { color: p.text, fontSize: 11 } },
+    yAxis: [
+      { ...bAxis(p), type: 'value', name: 'Avg Profit ($)', nameTextStyle: { color: p.axis, fontSize: 11 },
+        axisLabel: { formatter: function(v){ return '$'+v; }, color: p.text },
+        splitLine: { lineStyle: { color: p.grid } } },
+      { type: 'value', name: 'Margin %', nameTextStyle: { color: p.axis, fontSize: 11 },
+        axisLabel: { formatter: function(v){ return v+'%'; }, color: p.text },
+        splitLine: { show: false },
+        axisLine: { lineStyle: { color: p.axis } } }
+    ],
+    series: [
+      {
+        name: 'Avg Profit', type: 'bar', yAxisIndex: 0,
+        data: db.avgProfit, barMaxWidth: 48,
+        itemStyle: { color: function(pt){ return pt.data >= 0 ? p.green : p.red; }, borderRadius: [4,4,0,0] },
+        label: { show: true, position: function(pt){ return pt.data >= 0 ? 'top' : 'bottom'; },
+          formatter: function(pt){ return '$'+pt.data.toFixed(0); }, fontSize: 10, color: p.text }
+      },
+      {
+        name: 'Margin %', type: 'line', yAxisIndex: 1,
+        data: db.margin, smooth: true, symbolSize: 7,
+        lineStyle: { color: p.amber, width: 2.5 },
+        itemStyle: { color: function(pt){ return pt.data >= 0 ? p.amber : p.red; }, borderColor: p.amber },
+        markLine: { silent: true, data: [{ yAxis: 0, lineStyle: { color: p.muted, type: 'dashed', width: 1 } }] }
+      }
+    ]
+  });
+
+  // ── Chart 2: stacked profitable vs loss orders ──────────────────────────────
+  iChart('discBandStack').setOption({
+    backgroundColor: p.bg,
+    tooltip: {
+      ...bTip(p), trigger: 'axis', axisPointer: { type: 'shadow' },
+      formatter: function(params) {
+        var total = db.counts[params[0].dataIndex];
+        var profitN = params.find(function(x){ return x.seriesName === 'Profitable'; });
+        var lossN   = params.find(function(x){ return x.seriesName === 'Loss'; });
+        return '<b>' + params[0].name + '</b> — ' + total + ' orders<br/>' +
+          '🟢 Profitable: <b>' + (profitN ? profitN.value : 0) + '</b><br/>' +
+          '🔴 Loss: <b>' + (lossN ? lossN.value : 0) + '</b>';
+      }
+    },
+    legend: { ...bLegend(p), top: 4, right: 10 },
+    grid: { left: '4%', right: '4%', bottom: '8%', top: '40px', containLabel: true },
+    xAxis: { ...bAxis(p), type: 'category', data: db.labels, axisLabel: { color: p.text, fontSize: 11 } },
+    yAxis: { ...bAxis(p), type: 'value', name: 'Orders', nameTextStyle: { color: p.axis },
+      axisLabel: { color: p.text }, splitLine: { lineStyle: { color: p.grid } } },
+    series: [
+      { name: 'Profitable', type: 'bar', stack: 'orders', data: db.profitOrds,
+        itemStyle: { color: p.green }, barMaxWidth: 56,
+        label: { show: true, position: 'inside', formatter: function(pt){ return pt.value > 0 ? pt.value : ''; },
+          fontSize: 10, color: '#fff', fontWeight: 700 } },
+      { name: 'Loss', type: 'bar', stack: 'orders', data: db.lossOrds,
+        itemStyle: { color: p.red }, barMaxWidth: 56,
+        label: { show: true, position: 'inside', formatter: function(pt){ return pt.value > 0 ? pt.value : ''; },
+          fontSize: 10, color: '#fff', fontWeight: 700 } }
+    ]
+  });
+}
+
+renderCharts();
+renderDistCharts();
+renderCorrCharts();
+renderDiscBandCharts();
+window.addEventListener('resize', function () {
+  Object.values(chartInstances).forEach(function (c) { c.resize(); });
+});
+</script>
+</body>
+</html>

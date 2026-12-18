@@ -1,0 +1,187 @@
+{
+  "rows_before": 9994,
+  "cols": 21,
+  "total_missing": 0,
+  "full_dupes": 0,
+  "issues": [
+    {
+      "check": "Leading/trailing whitespace",
+      "found": 16,
+      "action": "Stripped on load"
+    }
+  ],
+  "col_meta": [
+    {
+      "name": "Row ID",
+      "dtype": "int64",
+      "kind": "numerical",
+      "unique": 9994,
+      "missing": 0,
+      "sample": "1"
+    },
+    {
+      "name": "Order ID",
+      "dtype": "str",
+      "kind": "other",
+      "unique": 5009,
+      "missing": 0,
+      "sample": "CA-2016-152156"
+    },
+    {
+      "name": "Order Date",
+      "dtype": "str",
+      "kind": "other",
+      "unique": 1237,
+      "missing": 0,
+      "sample": "11/8/2016"
+    },
+    {
+      "name": "Ship Date",
+      "dtype": "str",
+      "kind": "other",
+      "unique": 1334,
+      "missing": 0,
+      "sample": "11/11/2016"
+    },
+    {
+      "name": "Ship Mode",
+      "dtype": "str",
+      "kind": "other",
+      "unique": 4,
+      "missing": 0,
+      "sample": "Second Class"
+    },
+    {
+      "name": "Customer ID",
+      "dtype": "str",
+      "kind": "other",
+      "unique": 793,
+      "missing": 0,
+      "sample": "CG-12520"
+    },
+    {
+      "name": "Customer Name",
+      "dtype": "str",
+      "kind": "other",
+      "unique": 793,
+      "missing": 0,
+      "sample": "Claire Gute"
+    },
+    {
+      "name": "Segment",
+      "dtype": "str",
+      "kind": "other",
+      "unique": 3,
+      "missing": 0,
+      "sample": "Consumer"
+    },
+    {
+      "name": "Country",
+      "dtype": "str",
+      "kind": "other",
+      "unique": 1,
+      "missing": 0,
+      "sample": "United States"
+    },
+    {
+      "name": "City",
+      "dtype": "str",
+      "kind": "other",
+      "unique": 531,
+      "missing": 0,
+      "sample": "Henderson"
+    },
+    {
+      "name": "State",
+      "dtype": "str",
+      "kind": "other",
+      "unique": 49,
+      "missing": 0,
+      "sample": "Kentucky"
+    },
+    {
+      "name": "Postal Code",
+      "dtype": "int64",
+      "kind": "numerical",
+      "unique": 631,
+      "missing": 0,
+      "sample": "42420"
+    },
+    {
+      "name": "Region",
+      "dtype": "str",
+      "kind": "other",
+      "unique": 4,
+      "missing": 0,
+      "sample": "South"
+    },
+    {
+      "name": "Product ID",
+      "dtype": "str",
+      "kind": "other",
+      "unique": 1862,
+      "missing": 0,
+      "sample": "FUR-BO-10001798"
+    },
+    {
+      "name": "Category",
+      "dtype": "str",
+      "kind": "other",
+      "unique": 3,
+      "missing": 0,
+      "sample": "Furniture"
+    },
+    {
+      "name": "Sub-Category",
+      "dtype": "str",
+      "kind": "other",
+      "unique": 17,
+      "missing": 0,
+      "sample": "Bookcases"
+    },
+    {
+      "name": "Product Name",
+      "dtype": "str",
+      "kind": "other",
+      "unique": 1850,
+      "missing": 0,
+      "sample": "Bush Somerset Collection Bookcase"
+    },
+    {
+      "name": "Sales",
+      "dtype": "float64",
+      "kind": "numerical",
+      "unique": 5825,
+      "missing": 0,
+      "sample": "261.96"
+    },
+    {
+      "name": "Quantity",
+      "dtype": "int64",
+      "kind": "numerical",
+      "unique": 14,
+      "missing": 0,
+      "sample": "2"
+    },
+    {
+      "name": "Discount",
+      "dtype": "float64",
+      "kind": "numerical",
+      "unique": 12,
+      "missing": 0,
+      "sample": "0.0"
+    },
+    {
+      "name": "Profit",
+      "dtype": "float64",
+      "kind": "numerical",
+      "unique": 7287,
+      "missing": 0,
+      "sample": "41.9136"
+    }
+  ],
+  "outliers_sales": 127,
+  "mean_sales": 229.86,
+  "std_sales": 623.25,
+  "clean_verdict": "\u26a0 Minor issues found"
+}
